@@ -215,9 +215,9 @@
 
 /* Panel info kartu aktif di sisi kiri */
 .swap-info-card {
-    background-color: #FCF9F4;
-    border: 1px solid rgba(33, 28, 23, 0.12);
-    border-radius: 12px;
+    background-color: #FCFBF8;
+    border: 0 !important;
+    border-radius: 28px !important;
 }
 
 .swap-info-num {
@@ -251,18 +251,17 @@
 /* Kartu strip indeks di bawah CardSwap */
 .swap-thumb-card {
     cursor: pointer;
-    border: 1px solid rgba(33, 28, 23, 0.1) !important;
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    border: 0 !important;
+    border-radius: 20px !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .swap-thumb-card:hover {
-    border-color: rgba(31, 51, 71, 0.4) !important;
     transform: translateY(-2px);
 }
 
 .swap-thumb-card.is-active {
-    border-color: #1F3347 !important;
-    box-shadow: 0 0 0 1.5px #1F3347, 0 8px 20px -14px rgba(31, 51, 71, 0.4) !important;
+    box-shadow: 0 0 0 2px #1F3347, 0 12px 26px -16px rgba(31, 51, 71, 0.42) !important;
     background-color: #FFFFFF !important;
 }
 

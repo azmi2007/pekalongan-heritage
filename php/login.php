@@ -65,58 +65,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 render_php_header('Login Member', 'login.php');
 ?>
 
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card border-dark">
-            <div class="card-header bg-white p-0 border-bottom border-dark">
-                <div class="row g-0 text-center">
-                    <div class="col-6 bg-heritage-indigo border-end border-dark">
-                        <span class="d-block py-3 text-white fw-semibold">Masuk</span>
-                    </div>
-                    <div class="col-6">
-                        <a href="register.php" class="d-block py-3 text-decoration-none text-muted fw-semibold">Registrasi</a>
-                    </div>
-                </div>
-            </div>
-            <div class="card-body p-4">
-                <h1 class="h4 mb-1" style="font-family: 'Newsreader', serif;">Masuk portal anggota</h1>
-                <p class="small text-muted mb-3">Akses dashboard dan direktori anggota Pekalongan Heritage.</p>
-                <?php if ($flash): ?>
-                    <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
-                <?php endif; ?>
-
-                <?php if ($error): ?>
-                    <div class="alert alert-danger"><?= e($error) ?></div>
-                <?php endif; ?>
-
-                <form method="POST" action="login.php">
-                    <div class="mb-3">
-                        <label for="identifier" class="form-label fw-semibold">Email atau Username</label>
-                        <input type="text" id="identifier" name="identifier" class="form-control" value="<?= e($rememberedUser) ?>" placeholder="citra@email.com atau admin" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="password" class="form-label fw-semibold">Password</label>
-                        <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan password" required>
-                    </div>
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="remember" name="remember" <?= $rememberedUser !== '' ? 'checked' : '' ?>>
-                        <label class="form-check-label small" for="remember">Ingat akun (Cookie 7 hari)</label>
-                    </div>
-                    <button type="submit" class="btn btn-dark w-100 py-2 fw-semibold">Masuk ke Dashboard</button>
-                </form>
-
-                <div class="alert alert-info small mt-4 mb-0">
-                    <strong>Akun Demo (setelah impor <code>database/database.sql</code>):</strong><br>
-                    Email: <code>admin@pekalongan.id</code> | Password: <code>admin123</code>
-                </div>
-
-                <hr class="my-4">
-                <p class="text-center mb-0 small">
-                    Belum punya akun? <a href="register.php" class="fw-semibold">Registrasi sekarang</a>
-                </p>
-            </div>
+<div class="auth-shell">
+    <aside class="auth-visual-card">
+        <img src="../assets/images/hero-pekalongan.jpg" alt="" aria-hidden="true">
+        <span class="auth-visual-scrim" aria-hidden="true"></span>
+        <span class="auth-visual-grain" aria-hidden="true"></span>
+        <div class="auth-visual-inner">
+            <span class="hero-eyebrow" style="margin-bottom: 0;">
+                <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+                Portal Anggota
+            </span>
         </div>
-    </div>
+        <div class="auth-visual-inner">
+            <h2>Sugeng rawuh di <em>Pekalongan</em> Heritage.</h2>
+            <p class="mb-0">Pantau data pengunjung, arsip motif batik pesisiran, dan kelola direktori anggota dari satu ruang kerja.</p>
+        </div>
+    </aside>
+
+    <section class="auth-form-card">
+        <div class="auth-tabs" role="tablist" aria-label="Autentikasi">
+            <span class="auth-tab is-active" role="tab" aria-selected="true">Masuk</span>
+            <a href="register.php" class="auth-tab" role="tab" aria-selected="false">Registrasi</a>
+        </div>
+
+        <h1 class="h2 mb-1">Masuk ke akun Anda</h1>
+        <p class="small text-muted mb-4">Gunakan email atau username terdaftar untuk membuka dashboard.</p>
+
+        <?php if ($flash): ?>
+            <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+        <?php endif; ?>
+
+        <?php if ($error): ?>
+            <div class="alert alert-danger"><?= e($error) ?></div>
+        <?php endif; ?>
+
+        <form method="POST" action="login.php">
+            <div class="mb-3">
+                <label for="identifier" class="form-label small fw-semibold">Email atau Username</label>
+                <input type="text" id="identifier" name="identifier" class="form-control" value="<?= e($rememberedUser) ?>" placeholder="citra@email.com atau admin" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label small fw-semibold">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan password" required>
+            </div>
+            <div class="form-check mb-4">
+                <input class="form-check-input" type="checkbox" id="remember" name="remember" <?= $rememberedUser !== '' ? 'checked' : '' ?>>
+                <label class="form-check-label small" for="remember">Ingat akun (Cookie 7 hari)</label>
+            </div>
+            <button type="submit" class="btn btn-dark w-100 py-2 fw-semibold">Masuk ke Dashboard</button>
+        </form>
+
+        <div class="alert alert-info small mt-4 mb-0">
+            <strong>Akun demo:</strong> <code>admin@pekalongan.id</code> &nbsp;/&nbsp; <code>admin123</code>
+        </div>
+    </section>
 </div>
 
 <?php render_php_footer(); ?>

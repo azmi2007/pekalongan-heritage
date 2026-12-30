@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pekalongan Heritage — Arsip Batik, Budaya &amp; Pesisir</title>
+    <title>Pekalongan Heritage — Batik, Budaya &amp; Pesisir</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/halftone-footer.css">
 </head>
@@ -14,10 +14,11 @@
     <header id="site-header">
         <div class="site-container navbar-custom">
             <a href="index.html" class="brand-mark">
+                <span class="brand-badge-sm" aria-hidden="true">P</span>
                 <span class="brand-title">Pekalongan</span>
                 <span class="brand-sub">Heritage</span>
             </a>
-            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">MENU</button>
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">Menu</button>
             <nav aria-label="Navigasi Utama">
                 <ul id="nav-links" class="nav-links">
                     <li><a href="index.html">Beranda</a></li>
@@ -25,6 +26,7 @@
                     <li><a href="galeri.html">Galeri</a></li>
                     <li><a href="interaktif.html">Rencana Kunjungan</a></li>
                     <li><a href="daftar-kontak.html">Reservasi</a></li>
+                    <li class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn is-active" data-lang="id" aria-pressed="true">ID</button><button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button></li>
                     <li><a href="php/login.php" class="nav-cta">Masuk</a></li>
                 </ul>
             </nav>
@@ -32,44 +34,68 @@
     </header>
 
     <main>
-        <!-- Hero: foto penuh tajam dengan caption editorial di bawah-kiri -->
-        <section id="hero-banner">
-            <img class="hero-bg" src="assets/images/hero-pekalongan.jpg" alt="Deretan bangunan kolonial Kawasan Jetayu Pekalongan dengan kain batik tergantung di beranda" width="1600">
-            <div class="hero-overlay"></div>
+        <!-- Hero: kartu foto rounded penuh di atas kanvas kain mori -->
+        <div class="hero-shell">
             <div class="site-container">
-                <div class="hero-content">
-                    <span class="hero-eyebrow">Jetayu, Pekalongan</span>
-                    <h1 id="main-title">Jejak batik pesisir, bangunan Jetayu, dan dapur Pantura.</h1>
-                    <p>
-                        Panduan ringkas mengenai sejarah pembatikan <em>Pekalongan</em>, ruang singgah di kampung
-                        <strong>Kauman</strong> dan <strong>Jetayu</strong>, serta hidangan lokal dari Megono hingga Soto Tauto.
-                    </p>
-                    <div class="hero-actions">
-                        <a href="#destinasi-unggulan" class="button button-accent">Baca Destinasi</a>
-                        <a href="budaya.html" class="button button-outline-light">Budaya &amp; Kuliner</a>
+                <section id="hero-banner">
+                    <img class="hero-bg" src="assets/images/hero-pekalongan.jpg" alt="Deretan bangunan kolonial Kawasan Jetayu Pekalongan dengan kain batik tergantung di beranda" width="1600">
+                    <div class="hero-overlay"></div>
+                    <span class="hero-grain" aria-hidden="true"></span>
+                    <div class="hero-content">
+                        <div class="hero-copy">
+                            <span class="hero-eyebrow">
+                                <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+                                Jetayu, Pekalongan
+                            </span>
+                            <h1 id="main-title">Jejak <em>batik pesisir</em>, Jetayu, dan dapur Pantura.</h1>
+                            <p>
+                                Panduan ringkas sejarah batik <em>Pekalongan</em>, kampung pengrajin, dan kuliner lokal.
+                            </p>
+                            <div class="hero-actions">
+                                <a href="#destinasi-unggulan" class="button button-light">Jelajahi Destinasi</a>
+                                <a href="budaya.html" class="button button-outline-light">Budaya &amp; Kuliner</a>
+                            </div>
+                        </div>
+                        <div class="hero-side-pills" aria-label="Sorotan kota">
+                            <span class="hero-pill">UNESCO 2014</span>
+                            <span class="hero-pill">1.000+ Koleksi</span>
+                            <span class="hero-pill">Kauman &amp; Pesindon</span>
+                        </div>
                     </div>
-                </div>
+                </section>
             </div>
-        </section>
+        </div>
 
-        <!-- Ringkasan Fakta Kota (hairline dividers) -->
+        <!-- Ringkasan Fakta Kota (strip sel rounded seperti dashboard) -->
         <div class="stats-strip">
             <div class="site-container stats-flex">
                 <div class="stat-item">
+                    <div class="stat-top">
+                        <span class="stat-label">Pengakuan UNESCO</span>
+                        <span class="stat-dot" style="background: #D8B362;" aria-hidden="true"></span>
+                    </div>
                     <span class="stat-number">Desember 2014</span>
-                    <span class="stat-label">Penetapan UNESCO Creative City</span>
                 </div>
                 <div class="stat-item">
+                    <div class="stat-top">
+                        <span class="stat-label">Museum Batik Jetayu</span>
+                        <span class="stat-dot" style="background: #1F3347;" aria-hidden="true"></span>
+                    </div>
                     <span class="stat-number">1.000+ helai</span>
-                    <span class="stat-label">Koleksi kain Museum Batik Jetayu</span>
                 </div>
                 <div class="stat-item">
+                    <div class="stat-top">
+                        <span class="stat-label">Kampung Batik</span>
+                        <span class="stat-dot" style="background: #7C4221;" aria-hidden="true"></span>
+                    </div>
                     <span class="stat-number">Kauman &amp; Pesindon</span>
-                    <span class="stat-label">Dua kampung batik bersejarah</span>
                 </div>
                 <div class="stat-item">
+                    <div class="stat-top">
+                        <span class="stat-label">Akulturasi Pesisir</span>
+                        <span class="stat-dot" style="background: #B84A32;" aria-hidden="true"></span>
+                    </div>
                     <span class="stat-number">4 lapisan budaya</span>
-                    <span class="stat-label">Jawa, Arab, Tionghoa, Indo-Eropa</span>
                 </div>
             </div>
         </div>
@@ -78,8 +104,11 @@
         <section id="destinasi-unggulan" class="section-block">
             <div class="site-container">
                 <div class="section-rule-top">
-                    <h2 style="margin-bottom: 0;">Tiga tempat yang membentuk wajah kota</h2>
-                    <a href="galeri.html" class="text-link">Lihat seluruh foto →</a>
+                    <div>
+                        <h2 style="margin-bottom: 4px;">Tiga tempat yang membentuk wajah kota</h2>
+                        <p class="text-muted-heritage" style="margin-bottom: 0;">Dari gedung kolonial Jetayu, bengkel canting Kauman, hingga dermaga Pasir Kencana.</p>
+                    </div>
+                    <a href="galeri.html" class="text-link">Lihat galeri →</a>
                 </div>
 
                 <div class="heritage-flex">
@@ -89,16 +118,23 @@
                             <span>Kawasan Jetayu</span>
                         </div>
                         <div class="card-media-wrap">
+                            <span class="badge-overlay">Warisan 1906</span>
                             <img src="assets/images/museum-batik.jpg" alt="Fasad kolonial Museum Batik Pekalongan di Kawasan Jetayu" width="600">
                         </div>
                         <div class="card-content">
                             <h3>Museum Batik Pekalongan</h3>
-                            <p>
-                                Menempati gedung bergaya Indisch tahun 1906 di sisi alun-alun lama Jetayu.
-                                Tiga ruang pamer menampilkan kain klasik pesisir hingga batik kontemporer,
-                                disertai meja praktik canting bagi pengunjung.
-                            </p>
-                            <div><a href="budaya.html#sejarah-batik" class="button">Ragam motif</a></div>
+                            <div class="mini-meta-pills">
+                                <span class="mini-pill">08.00–15.00</span>
+                                <span class="mini-pill">Rp 7.000</span>
+                                <span class="mini-pill">3 ruang pamer</span>
+                            </div>
+                            <p>Gedung Indisch 1906 dengan koleksi kain klasik hingga meja praktik canting.</p>
+                            <div class="card-foot-row">
+                                <a href="budaya.html#sejarah-batik" class="button">Ragam motif</a>
+                                <a href="budaya.html#sejarah-batik" class="round-arrow" aria-label="Buka ragam motif">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+                                </a>
+                            </div>
                         </div>
                     </article>
 
@@ -108,15 +144,22 @@
                             <span>Pekalongan Timur</span>
                         </div>
                         <div class="card-media-wrap">
+                            <span class="badge-overlay">Workshop</span>
                             <img src="assets/images/kampung-batik.jpg" alt="Tangan perajin menoreh malam dengan canting di Kampung Batik Kauman" width="600">
                         </div>
                         <div class="card-content">
                             <h3>Kampung Batik Kauman</h3>
-                            <p>
-                                Gang-gang sempit dengan rumah lawas yang berfungsi ganda sebagai galeri dan bengkel kerja.
-                                Pengunjung dapat menyaksikan langsung proses batik tulis maupun cap sebelum membeli dari perajin.
-                            </p>
-                            <div><a href="interaktif.html#kalkulator-wisata" class="button">Hitung biaya workshop</a></div>
+                            <div class="mini-meta-pills">
+                                <span class="mini-pill">09.00–17.00</span>
+                                <span class="mini-pill">Workshop Rp 50rb</span>
+                            </div>
+                            <p>Rumah lawas sekaligus galeri dan bengkel batik tulis langsung dari perajin.</p>
+                            <div class="card-foot-row">
+                                <a href="interaktif.html#kalkulator-wisata" class="button">Hitung biaya</a>
+                                <a href="interaktif.html#kalkulator-wisata" class="round-arrow" aria-label="Hitung biaya workshop">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+                                </a>
+                            </div>
                         </div>
                     </article>
 
@@ -126,77 +169,111 @@
                             <span>Laut Jawa</span>
                         </div>
                         <div class="card-media-wrap">
+                            <span class="badge-overlay">Tepi Laut</span>
                             <img src="assets/images/pantai-pasir-kencana.jpg" alt="Dermaga kayu dan matahari terbenam di Pantai Pasir Kencana" width="600">
                         </div>
                         <div class="card-content">
                             <h3>Pantai Pasir Kencana</h3>
-                            <p>
-                                Ruang terbuka tepi Laut Jawa yang banyak didatangi warga menjelang senja.
-                                Dilengkapi jalur pejalan kaki kayu, panggung pertunjukan pesisir, dan area duduk menghadap laut.
-                            </p>
-                            <div><a href="galeri.html" class="button">Buka galeri</a></div>
+                            <div class="mini-meta-pills">
+                                <span class="mini-pill">06.00–21.00</span>
+                                <span class="mini-pill">Rp 15.000</span>
+                            </div>
+                            <p>Taman tepi Laut Jawa dengan dermaga kayu untuk menikmati senja.</p>
+                            <div class="card-foot-row">
+                                <a href="galeri.html" class="button">Buka galeri</a>
+                                <a href="galeri.html" class="round-arrow" aria-label="Buka galeri">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+                                </a>
+                            </div>
                         </div>
                     </article>
                 </div>
             </div>
         </section>
 
-        <!-- Artikel (Float & Clear) + Linimasa Aside (Overflow Scroll) -->
-        <section id="profil-kota" class="section-block section-alt">
+        <!-- Artikel (Float & Clear) + Linimasa Aside (Sogan Mesh + Overflow Scroll) -->
+        <section id="profil-kota" class="section-block" style="padding-top: 10px;">
             <div class="site-container editorial-layout">
                 <article class="editorial-main">
-                    <h2>Pertemuan budaya pesisir di atas kain mori</h2>
-                    <img class="museum-float-img" src="assets/images/motif-jlamprang.jpg" alt="Detail kain Batik Pekalongan motif Jlamprang dan Buketan" width="280">
+                    <h2>Akulturasi pesisir di atas kain mori</h2>
+                    <img class="museum-float-img" src="assets/images/motif-jlamprang.jpg" alt="Detail kain Batik Pekalongan motif Jlamprang dan Buketan" width="265">
                     <p>
-                        Sebagai kota pelabuhan niaga di jalur Pantura, Pekalongan sejak lama terbuka terhadap arus perdagangan
-                        <strong>Jawa, Tionghoa, Arab, dan Eropa</strong>. Pertemuan itu membuat gaya
-                        <em>Batik Pesisiran</em> berbeda dari pakem pedalaman: warnanya lebih berani, dengan dominasi
-                        indigo, merah bata, hijau daun, dan sogan muda.
+                        Jalur niaga Pantura mempertemukan empat tradisi yang membentuk warna berani <em>Batik Pesisiran</em>—mulai dari <strong>Jlamprang</strong> geometris hingga <strong>Buketan</strong> floral.
                     </p>
-                    <p>
-                        Dua motif yang paling mudah dikenali adalah <strong>Jlamprang</strong>—pola geometris bersudut
-                        delapan yang berakar pada kain patola India dan berkembang di kalangan pembatik keturunan Arab—serta
-                        <strong>Buketan</strong>, rangkaian bunga yang dipopulerkan bengkel batik Indo-Eropa pada akhir abad ke-19.
-                    </p>
-                    <p>
-                        Hingga kini, banyak keluarga di Kauman, Pesindon, dan Krapyak masih mengerjakan batik tulis di rumah.
-                        Sebagian kain butuh berbulan-bulan pengerjaan dari <em>nyungging</em> sampai pelorodan lilin malam.
+                    <p class="text-muted-heritage" style="margin-bottom: 0;">
+                        <strong>Saran kunjungan:</strong> Jalan kaki di Jetayu paling nyaman pukul 08.00–11.00 WIB saat cahaya pagi hangat dan museum masih lengang.
                     </p>
                     <div class="clearfix"></div>
 
-                    <div class="static-info-box">
-                        <p style="margin-bottom: 0; font-size: 0.92rem;">
-                            <strong>Waktu terbaik berkunjung:</strong> Kawasan Jetayu paling nyaman dijelajahi dengan berjalan kaki
-                            antara pukul 08.00 hingga 11.00 WIB, saat cahaya pagi menyorot fasad gedung tua dan ruang pamer Museum Batik belum ramai.
-                        </p>
+                    <div class="culture-grid" aria-label="Empat pengaruh budaya">
+                        <div class="culture-tile">
+                            <span class="culture-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 9-8 9-8-9z"/></svg>
+                            </span>
+                            <strong>Jawa</strong>
+                            <span>Teknik tulis &amp; canting</span>
+                        </div>
+                        <div class="culture-tile">
+                            <span class="culture-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14"/></svg>
+                            </span>
+                            <strong>Arab</strong>
+                            <span>Geometri Jlamprang</span>
+                        </div>
+                        <div class="culture-tile">
+                            <span class="culture-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13c3-4 6-4 9 0s6 4 9 0"/></svg>
+                            </span>
+                            <strong>Tionghoa</strong>
+                            <span>Motif Liong &amp; warna</span>
+                        </div>
+                        <div class="culture-tile">
+                            <span class="culture-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V8m0 0c-3 0-5-2-5-5 3 0 5 2 5 5zm0 0c3 0 5-2 5-5-3 0-5 2-5 5z"/></svg>
+                            </span>
+                            <strong>Eropa</strong>
+                            <span>Rangkaian Buketan</span>
+                        </div>
+                    </div>
+
+                    <div class="dye-strip" aria-label="Palet warna batik pesisir">
+                        <span class="dye-strip-label">Palet khas:</span>
+                        <span class="dye-swatch"><span class="dye-dot" style="background: #1F3347;"></span>Indigo</span>
+                        <span class="dye-swatch"><span class="dye-dot" style="background: #7C4221;"></span>Sogan</span>
+                        <span class="dye-swatch"><span class="dye-dot" style="background: #B84A32;"></span>Merah Bata</span>
+                        <span class="dye-swatch"><span class="dye-dot" style="background: #D8B362;"></span>Kuningan</span>
+                        <span class="dye-swatch"><span class="dye-dot" style="background: #F4EEE3;"></span>Kain Mori</span>
                     </div>
                 </article>
 
                 <aside class="editorial-aside">
-                    <h3 style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule);">Garis Waktu Pekalongan</h3>
+                    <h3>Garis Waktu</h3>
                     <div class="scroll-history">
-                        <p><strong>Abad ke-18</strong><br>Perdagangan jalur Pantura mendorong tumbuhnya bengkel batik rumahan di pesisir Pekalongan.</p>
-                        <p><strong>1890–1930</strong><br>Masa keemasan <em>Batik Buketan</em> dan <em>Batik Tujuh Rupa</em> dengan warna-warna terang khas pesisir.</p>
-                        <p><strong>1950-an</strong><br>Koperasi pembatik berkembang pesat dan mengokohkan Pekalongan sebagai sentra tekstil nasional.</p>
-                        <p><strong>12 Juli 2006</strong><br>Museum Batik Pekalongan resmi beroperasi di gedung cagar budaya Kawasan Jetayu.</p>
-                        <p><strong>1 Desember 2014</strong><br>UNESCO menetapkan Pekalongan sebagai <em>Creative City of Crafts and Folk Art</em>.</p>
-                        <p><strong>2026</strong><br>Pendataan ulang arsip motif, jalur wisata jalan kaki, dan katalog kuliner lokal.</p>
+                        <p><span class="year-tag">Abad ke-18</span><br>Bengkel batik rumahan tumbuh di jalur Pantura.</p>
+                        <p><span class="year-tag">1890–1930</span><br>Era keemasan <em>Buketan</em> &amp; <em>Tujuh Rupa</em>.</p>
+                        <p><span class="year-tag">1950-an</span><br>Koperasi pembatik memperkuat sentra tekstil.</p>
+                        <p><span class="year-tag">2006</span><br>Museum Batik resmi dibuka di Jetayu.</p>
+                        <p><span class="year-tag">2014</span><br>Penetapan UNESCO Creative City.</p>
+                        <p><span class="year-tag">2026</span><br>Digitalisasi arsip motif &amp; rute wisata.</p>
                     </div>
-                    <div style="margin-top: 16px;">
-                        <a href="budaya.html" class="button button-outline" style="width: 100%;">Buka arsip budaya</a>
+                    <div style="margin-top: 18px;">
+                        <a href="budaya.html" class="button button-light" style="width: 100%;">Buka arsip budaya</a>
                     </div>
                 </aside>
             </div>
         </section>
 
         <!-- Embedded Local Iframe Section -->
-        <section id="jadwal-kunjungan" class="section-block">
+        <section id="jadwal-kunjungan" class="section-block" style="padding-top: 18px;">
             <div class="site-container">
-                <div class="section-header">
-                    <h2 style="margin-bottom: 6px;">Jam operasional &amp; tarif masuk</h2>
-                    <p class="text-muted-heritage" style="margin-bottom: 0;">
-                        Ringkasan jadwal harian destinasi utama dan status buka Museum Batik berdasarkan jam perangkat Anda.
-                    </p>
+                <div class="section-rule-top">
+                    <div>
+                        <h2 style="margin-bottom: 4px;">Jam operasional &amp; tarif masuk</h2>
+                        <p class="text-muted-heritage" style="margin-bottom: 0;">
+                            Ringkasan jadwal harian destinasi utama dan status buka Museum Batik hari ini.
+                        </p>
+                    </div>
+                    <a href="daftar-kontak.html" class="text-link">Buat reservasi →</a>
                 </div>
                 <div class="iframe-card">
                     <iframe src="embed-jadwal.html" title="Jadwal Operasional Pekalongan Heritage"></iframe>
@@ -247,5 +324,6 @@
 
     <script src="js/app.js"></script>
     <script src="js/halftone-footer.js"></script>
+    <script src="js/i18n.js"></script>
 </body>
 </html>

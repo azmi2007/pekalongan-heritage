@@ -282,12 +282,12 @@ function ubahJudulHero() {
     judulBerubah = !judulBerubah;
     if (judulBerubah) {
         h1.innerHTML = "Sugeng rawuh ing Kutha Batik Pekalongan";
-        h1.style.color = "#7C4221";
+        h1.style.color = "#F2DFB4";
         if (info) info.innerHTML = "Menampilkan sapaan dalam <em>Basa Jawa</em>. Tekan tombol lagi untuk kembali ke Bahasa Indonesia.";
         if (btn) btn.textContent = "Kembali ke Indonesia";
     } else {
-        h1.innerHTML = "Susun rencana singgah di Pekalongan";
-        h1.style.color = "#1E1A16";
+        h1.innerHTML = "Susun rencana singgah di <em>Pekalongan</em>";
+        h1.style.color = "#FFFFFF";
         if (info) info.innerHTML = "Simpan daftar tujuan Anda, perkirakan biaya tiket rombongan, catat motif incaran, dan lihat saran rute sesuai hari kunjungan.";
         if (btn) btn.textContent = "Sapaan Bahasa Jawa";
     }

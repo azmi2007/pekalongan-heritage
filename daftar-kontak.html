@@ -6,7 +6,7 @@
     <title>Reservasi Kunjungan — Pekalongan Heritage</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/receipt-printer.css">
     <link rel="stylesheet" href="css/halftone-footer.css">
@@ -15,10 +15,11 @@
     <header id="site-header">
         <div class="site-container navbar-custom">
             <a href="index.html" class="brand-mark">
+                <span class="brand-badge-sm" aria-hidden="true">P</span>
                 <span class="brand-title">Pekalongan</span>
                 <span class="brand-sub">Heritage</span>
             </a>
-            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">MENU</button>
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">Menu</button>
             <nav aria-label="Navigasi Utama">
                 <ul id="nav-links" class="nav-links">
                     <li><a href="index.html">Beranda</a></li>
@@ -26,6 +27,7 @@
                     <li><a href="galeri.html">Galeri</a></li>
                     <li><a href="interaktif.html">Rencana Kunjungan</a></li>
                     <li><a href="daftar-kontak.html">Reservasi</a></li>
+                    <li class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn is-active" data-lang="id" aria-pressed="true">ID</button><button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button></li>
                     <li><a href="php/login.php" class="nav-cta">Masuk</a></li>
                 </ul>
             </nav>
@@ -34,19 +36,46 @@
 
     <div class="page-banner">
         <div class="site-container">
-            <div class="breadcrumb-simple"><a href="index.html">Beranda</a> / Reservasi</div>
-            <h1>Reservasi kunjungan Pekalongan</h1>
-            <p>
-                Isi jadwal rombongan atau kunjungan pribadi untuk mendapatkan struk estimasi biaya yang dapat langsung dicetak dan disimpan.
-            </p>
+            <div class="page-banner-card page-banner-card--sogan">
+                <span class="hero-grain" aria-hidden="true"></span>
+                <div class="page-banner-inner">
+                    <div>
+                        <div class="breadcrumb-simple"><a href="index.html">Beranda</a> / Reservasi</div>
+                        <h1>Reservasi <em>kunjungan</em> Pekalongan</h1>
+                        <p>
+                            Lengkapi data di bawah untuk langsung mencetak struk estimasi biaya.
+                        </p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <main class="section-block">
-        <div class="site-container" style="max-width: 780px;">
+    <main class="section-block" style="padding-top: 22px;">
+        <div class="site-container" style="max-width: 820px;">
+            <!-- Tarif Cepat Visual -->
+            <div class="price-strip" aria-label="Tarif dasar destinasi">
+                <div class="price-tile">
+                    <span>Museum Batik</span>
+                    <strong>Rp 7.000</strong>
+                </div>
+                <div class="price-tile">
+                    <span>Workshop Canting</span>
+                    <strong>Rp 50.000</strong>
+                </div>
+                <div class="price-tile">
+                    <span>Pasir Kencana</span>
+                    <strong>Rp 15.000</strong>
+                </div>
+                <div class="price-tile">
+                    <span>Kota Lama Jetayu</span>
+                    <strong>Gratis</strong>
+                </div>
+            </div>
+
             <!-- FORM RESERVASI (Method GET) -->
             <section class="heritage-panel">
-                <h2>Formulir reservasi &amp; pertanyaan</h2>
+                <h2 style="margin-bottom: 18px;">Data reservasi</h2>
                 <form action="daftar-kontak.html" method="GET">
                     <div class="field-group">
                         <label for="nama">Nama Lengkap</label>
@@ -170,6 +199,7 @@
     <script src="js/app.js"></script>
     <script src="js/receipt-printer.js"></script>
     <script src="js/halftone-footer.js"></script>
+    <script src="js/i18n.js"></script>
     <script>
         (function () {
             var DEST_PRICE = {

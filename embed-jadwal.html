@@ -8,18 +8,19 @@
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            padding: 20px 24px;
-            font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
-            background-color: #FCF9F4;
-            color: #211C17;
+            padding: 24px 28px;
+            font-family: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+            background-color: #FCFBF8;
+            color: #1A1815;
             font-size: 14px;
             line-height: 1.55;
         }
         h2 {
             margin: 0 0 12px 0;
-            font-family: Georgia, serif;
+            font-family: 'Hanken Grotesk', 'Segoe UI', sans-serif;
             font-weight: 500;
-            color: #211C17;
+            letter-spacing: -0.025em;
+            color: #1A1815;
             font-size: 19px;
         }
         table {
@@ -28,26 +29,26 @@
             margin-top: 6px;
         }
         th, td {
-            padding: 10px 10px;
-            border-bottom: 1px solid rgba(33, 28, 23, 0.12);
+            padding: 11px 10px;
+            border-bottom: 1px solid rgba(26, 24, 21, 0.1);
             text-align: left;
         }
         th {
             font-size: 11.5px;
             font-weight: 600;
-            color: #716659;
-            border-bottom: 1px solid rgba(33, 28, 23, 0.24);
+            color: #7C7468;
+            border-bottom: 1px solid rgba(26, 24, 21, 0.2);
         }
         tbody tr:last-child td {
             border-bottom: 0;
         }
         .status-box {
-            margin-top: 14px;
-            padding: 10px 14px;
-            background-color: rgba(31, 51, 71, 0.06);
-            border-radius: 8px;
+            margin-top: 16px;
+            padding: 11px 15px;
+            background-color: #F6F3EC;
+            border-radius: 12px;
             font-size: 13px;
-            color: #4F473E;
+            color: #565047;
         }
     </style>
 </head>
@@ -86,12 +87,32 @@
     </table>
 
     <script>
+        var isEn = false;
+        try { isEn = localStorage.getItem('pekalongan_lang') === 'en'; } catch (e) {}
         var waktuSekarang = new Date();
         var jam = waktuSekarang.getHours();
-        var pesanStatus = (jam >= 8 && jam < 15)
-            ? "Museum Batik saat ini sedang dibuka untuk kunjungan."
-            : "Museum Batik buka pukul 08.00–15.00 WIB. Kawasan Jetayu dan Pasir Kencana tetap dapat dikunjungi sesuai jadwal.";
-        document.write('<div class="status-box"><strong>Status (' + waktuSekarang.toLocaleDateString('id-ID') + '):</strong> ' + pesanStatus + '</div>');
+        var isOpen = (jam >= 8 && jam < 15);
+        var pesanStatus = isOpen
+            ? (isEn ? "The Batik Museum is currently open for visits." : "Museum Batik saat ini sedang dibuka untuk kunjungan.")
+            : (isEn ? "The Batik Museum opens 08:00–15:00 WIB. Jetayu and Pasir Kencana remain accessible as scheduled." : "Museum Batik beroperasi pukul 08.00–15.00 WIB. Kawasan Jetayu dan Pasir Kencana tetap dapat dikunjungi sesuai jadwal.");
+        var label = isEn ? "Status" : "Status";
+        var locale = isEn ? "en-GB" : "id-ID";
+        document.write('<div class="status-box" id="live-status-box"><strong>' + label + ' (' + waktuSekarang.toLocaleDateString(locale) + '):</strong> ' + pesanStatus + '</div>');
+    </script>
+    <script src="js/i18n.js"></script>
+    <script>
+        window.addEventListener("message", function (e) {
+            if (!e.data || e.data.type !== "pekalongan_set_lang") return;
+            var box = document.getElementById("live-status-box");
+            if (!box) return;
+            var en = e.data.lang === "en";
+            var now = new Date();
+            var open = now.getHours() >= 8 && now.getHours() < 15;
+            var msg = open
+                ? (en ? "The Batik Museum is currently open for visits." : "Museum Batik saat ini sedang dibuka untuk kunjungan.")
+                : (en ? "The Batik Museum opens 08:00–15:00 WIB. Jetayu and Pasir Kencana remain accessible as scheduled." : "Museum Batik beroperasi pukul 08.00–15.00 WIB. Kawasan Jetayu dan Pasir Kencana tetap dapat dikunjungi sesuai jadwal.");
+            box.innerHTML = '<strong>Status (' + now.toLocaleDateString(en ? "en-GB" : "id-ID") + '):</strong> ' + msg;
+        });
     </script>
 </body>
 </html>

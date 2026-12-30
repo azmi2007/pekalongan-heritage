@@ -6,7 +6,7 @@
     <title>Rencana Kunjungan — Pekalongan Heritage</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/halftone-footer.css">
     <script>
@@ -17,10 +17,11 @@
     <header id="site-header">
         <div class="site-container navbar-custom">
             <a href="index.html" class="brand-mark">
+                <span class="brand-badge-sm" aria-hidden="true">P</span>
                 <span class="brand-title">Pekalongan</span>
                 <span class="brand-sub">Heritage</span>
             </a>
-            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">MENU</button>
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">Menu</button>
             <nav aria-label="Navigasi Utama">
                 <ul id="nav-links" class="nav-links">
                     <li><a href="index.html">Beranda</a></li>
@@ -28,6 +29,7 @@
                     <li><a href="galeri.html">Galeri</a></li>
                     <li><a href="interaktif.html">Rencana Kunjungan</a></li>
                     <li><a href="daftar-kontak.html">Reservasi</a></li>
+                    <li class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn is-active" data-lang="id" aria-pressed="true">ID</button><button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button></li>
                     <li><a href="php/login.php" class="nav-cta">Masuk</a></li>
                 </ul>
             </nav>
@@ -35,44 +37,43 @@
     </header>
 
     <div class="page-banner">
-        <div class="site-container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 18px;">
-            <div>
-                <div class="breadcrumb-simple"><a href="index.html">Beranda</a> / Rencana Kunjungan</div>
-                <h1 id="main-title">Susun rencana singgah di Pekalongan</h1>
-                <p id="status-dom-h1">
-                    Simpan daftar tujuan Anda, perkirakan biaya tiket rombongan, catat motif incaran, dan lihat saran rute sesuai hari kunjungan.
-                </p>
-            </div>
-            <div>
-                <button type="button" class="button button-outline" onclick="ubahJudulHero()">Sapaan Bahasa Jawa</button>
+        <div class="site-container">
+            <div class="page-banner-card">
+                <span class="hero-grain" aria-hidden="true"></span>
+                <div class="page-banner-inner">
+                    <div>
+                        <div class="breadcrumb-simple"><a href="index.html">Beranda</a> / Rencana Kunjungan</div>
+                        <h1 id="main-title">Susun rencana singgah di <em>Pekalongan</em></h1>
+                        <p id="status-dom-h1">
+                            Daftar tujuan, perkiraan biaya, saran rute harian, dan motif incaran.
+                        </p>
+                    </div>
+                    <div>
+                        <button type="button" class="button button-outline-light" onclick="ubahJudulHero()">Sapaan Bahasa Jawa</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <main class="section-block">
+    <main class="section-block" style="padding-top: 22px;">
         <div class="site-container">
-            <!-- Baris 1: Agenda (kiri, terbuka) + Estimasi Biaya (kanan, soft surface) -->
-            <div class="editorial-layout" style="margin-bottom: 44px;">
-                <section id="todo-kunjungan" style="flex: 1.25 1 420px;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
-                        <h2 style="margin-bottom: 0;">Daftar tujuan perjalanan</h2>
+            <!-- Baris 1: Agenda (kiri, soft card) + Estimasi Biaya (kanan, tinted card) -->
+            <div class="editorial-layout" style="margin-bottom: 18px;">
+                <section id="todo-kunjungan" class="heritage-panel" style="flex: 1.25 1 420px; margin-bottom: 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                        <h2 style="margin-bottom: 0;">Agenda perjalanan</h2>
                         <p id="todo-counter" class="meta-note" style="margin: 0;"></p>
                     </div>
-                    <p class="text-muted-heritage">
-                        Tambahkan tempat atau kedai kuliner yang ingin didatangi. Klik teks agenda untuk menandai selesai; tersimpan otomatis di browser.
-                    </p>
-                    <form id="todo-form" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;">
-                        <input type="text" id="todo-input" class="soft-input" placeholder="Mis. Batik tulis di Pesindon atau Kopi Tahlil..." style="flex: 1 1 240px;">
+                    <form id="todo-form" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <input type="text" id="todo-input" class="soft-input" placeholder="Tambah tujuan (mis. Kopi Tahlil malam)..." style="flex: 1 1 240px;">
                         <button type="submit" class="button button-accent">Tambah</button>
                     </form>
                     <ul id="todo-ul" class="todo-list"></ul>
                 </section>
 
-                <section id="kalkulator-wisata" class="heritage-panel" style="flex: 1 1 340px; margin-bottom: 0;">
-                    <h2>Perkiraan tiket &amp; workshop</h2>
-                    <p class="text-muted-heritage" style="margin-bottom: 18px;">
-                        Hitung total estimasi biaya kunjungan atau gunakan isian cepat untuk rombongan.
-                    </p>
+                <section id="kalkulator-wisata" class="heritage-panel heritage-panel--tinted" style="flex: 1 1 340px; margin-bottom: 0;">
+                    <h2 style="margin-bottom: 14px;">Perkiraan tiket &amp; workshop</h2>
                     <form id="form-kalkulator">
                         <div class="field-group">
                             <label for="calc-paket">Destinasi / Aktivitas</label>
@@ -101,17 +102,20 @@
                             <button type="button" class="button button-outline" onclick="jalankanPromptDiskon()">Isi Cepat</button>
                         </div>
                     </form>
-                    <div id="output-diskon" class="result-box">Pilih aktivitas dan jumlah peserta untuk melihat rincian biaya.</div>
+                    <div id="output-diskon" class="result-box" style="background: var(--surface);">Pilih aktivitas dan jumlah peserta untuk melihat rincian biaya.</div>
                 </section>
             </div>
 
-            <!-- Baris 2: Saran Rute & Daftar Motif (terbuka dengan pembatas halus) -->
-            <div class="editorial-layout" style="padding-top: 38px; border-top: 1px solid var(--rule); margin-bottom: 24px;">
-                <section style="flex: 1 1 360px;">
-                    <h2>Saran rute menurut hari datang</h2>
-                    <p class="text-muted-heritage">
-                        Pilih hari rencana kedatangan untuk melihat urutan singgah yang paling nyaman.
-                    </p>
+            <!-- Baris 2: Saran Rute & Daftar Motif (bento cards) -->
+            <div class="editorial-layout" style="margin-bottom: 14px;">
+                <section class="heritage-panel" style="flex: 1 1 360px; margin-bottom: 0;">
+                    <h2 style="margin-bottom: 12px;">Saran rute harian</h2>
+                    <div class="mini-meta-pills" aria-label="Contoh alur rute">
+                        <span class="mini-pill">08.00 Jetayu</span>
+                        <span class="mini-pill">11.00 Kauman</span>
+                        <span class="mini-pill">13.00 Tauto</span>
+                        <span class="mini-pill">16.30 Pesisir</span>
+                    </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
                         <select id="select-hari" class="soft-input" style="flex: 1 1 180px;">
                             <option value="senin">Senin</option>
@@ -127,13 +131,10 @@
                     <div id="output-kontrol" class="result-box">Pilih hari kunjungan lalu tekan <strong>Lihat Saran</strong>.</div>
                 </section>
 
-                <section style="flex: 1 1 360px;">
-                    <h2>Catatan motif batik incaran</h2>
-                    <p class="text-muted-heritage">
-                        Simpan sementara nama motif yang ingin dicari saat berkeliling di Kauman atau Pesindon.
-                    </p>
+                <section class="heritage-panel" style="flex: 1 1 360px; margin-bottom: 0;">
+                    <h2 style="margin-bottom: 12px;">Motif batik incaran</h2>
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-                        <input type="text" id="input-motif" class="soft-input" placeholder="Mis. Batik Sogan, Parang Pesisir..." style="flex: 1 1 190px;">
+                        <input type="text" id="input-motif" class="soft-input" placeholder="Tambah motif (mis. Batik Sogan)..." style="flex: 1 1 190px;">
                         <button type="button" class="button" onclick="tambahMotifArray()">Simpan</button>
                         <button type="button" class="button button-outline" onclick="hapusMotifTerakhir()">Hapus</button>
                     </div>
@@ -198,5 +199,6 @@
     <script src="js/app.js"></script>
     <script src="js/interaktif.js"></script>
     <script src="js/halftone-footer.js"></script>
+    <script src="js/i18n.js"></script>
 </body>
 </html>
