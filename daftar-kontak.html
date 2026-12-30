@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservasi Kunjungan — Pekalongan Heritage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/receipt-printer.css">
+    <link rel="stylesheet" href="css/halftone-footer.css">
+</head>
+<body class="body-with-fixed-header">
+    <header id="site-header">
+        <div class="site-container navbar-custom">
+            <a href="index.html" class="brand-mark">
+                <span class="brand-title">Pekalongan</span>
+                <span class="brand-sub">Heritage</span>
+            </a>
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka Menu" aria-expanded="false">MENU</button>
+            <nav aria-label="Navigasi Utama">
+                <ul id="nav-links" class="nav-links">
+                    <li><a href="index.html">Beranda</a></li>
+                    <li><a href="budaya.html">Budaya &amp; Kuliner</a></li>
+                    <li><a href="galeri.html">Galeri</a></li>
+                    <li><a href="interaktif.html">Rencana Kunjungan</a></li>
+                    <li><a href="daftar-kontak.html">Reservasi</a></li>
+                    <li><a href="php/login.php" class="nav-cta">Masuk</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-banner">
+        <div class="site-container">
+            <div class="breadcrumb-simple"><a href="index.html">Beranda</a> / Reservasi</div>
+            <h1>Reservasi kunjungan Pekalongan</h1>
+            <p>
+                Isi jadwal rombongan atau kunjungan pribadi untuk mendapatkan struk estimasi biaya yang dapat langsung dicetak dan disimpan.
+            </p>
+        </div>
+    </div>
+
+    <main class="section-block">
+        <div class="site-container" style="max-width: 780px;">
+            <!-- FORM RESERVASI (Method GET) -->
+            <section class="heritage-panel">
+                <h2>Formulir reservasi &amp; pertanyaan</h2>
+                <form action="daftar-kontak.html" method="GET">
+                    <div class="field-group">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" id="nama" name="nama" placeholder="Masukkan nama lengkap Anda" required>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="email">Alamat Email</label>
+                        <input type="email" id="email" name="email" placeholder="contoh@pekalongan.id" required>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 14px;">
+                        <div class="field-group" style="flex: 1 1 160px;">
+                            <label for="jumlah-peserta">Jumlah Peserta (1–50)</label>
+                            <input type="number" id="jumlah-peserta" name="peserta" min="1" max="50" value="2" required>
+                        </div>
+                        <div class="field-group" style="flex: 1 1 180px;">
+                            <label for="tgl-kunjungan">Tanggal Kunjungan</label>
+                            <input type="date" id="tgl-kunjungan" name="tanggal" required>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="destinasi">Destinasi Prioritas</label>
+                        <select id="destinasi" name="destinasi" required>
+                            <option value="">— Pilih Destinasi Utama —</option>
+                            <option value="Museum Batik Pekalongan">Museum Batik Pekalongan</option>
+                            <option value="Kampung Batik Kauman">Kampung Batik Kauman</option>
+                            <option value="Kawasan Kota Lama Jetayu">Kawasan Kota Lama Jetayu</option>
+                            <option value="Pantai Pasir Kencana">Pantai Pasir Kencana</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group">
+                        <label>Jenis Kunjungan</label>
+                        <div class="inline-options">
+                            <label><input type="radio" name="jenis" value="Individu / Keluarga" checked> Individu / Keluarga</label>
+                            <label><input type="radio" name="jenis" value="Rombongan Sekolah"> Rombongan Sekolah</label>
+                            <label><input type="radio" name="jenis" value="Turis Mancanegara"> Turis Mancanegara</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label>Aktivitas Tambahan</label>
+                        <div class="inline-options">
+                            <label><input type="checkbox" name="minat" value="Workshop Canting"> Workshop Canting</label>
+                            <label><input type="checkbox" name="minat" value="Tur Kuliner Megono"> Tur Kuliner Megono</label>
+                            <label><input type="checkbox" name="minat" value="Fotografi Jetayu"> Fotografi Jetayu</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="catatan">Catatan Tambahan</label>
+                        <textarea id="catatan" name="catatan" rows="4" placeholder="Tuliskan pertanyaan atau kebutuhan khusus rombongan..."></textarea>
+                    </div>
+
+                    <div class="hero-actions">
+                        <input type="submit" value="Kirim &amp; Cetak Struk" class="button button-accent">
+                        <button type="reset" class="button button-outline">Reset</button>
+                    </div>
+                </form>
+
+                <!-- Area Printer Struk Reservasi -->
+                <div id="receipt-stage" class="receipt-stage" style="display: none;">
+                    <div class="receipt-stage-header">
+                        <h3 style="margin-bottom: 0;">Struk kunjungan Anda</h3>
+                        <p>Tarik kertas ke bawah untuk menyobek struk. Setelah disobek, file PNG struk otomatis tersimpan ke perangkat Anda.</p>
+                    </div>
+                    <div id="receipt-printer-host"></div>
+                    <div id="receipt-save-status" class="rp-save-status" role="status"></div>
+                    <div id="receipt-save-actions" class="rp-save-actions">
+                        <button type="button" id="save-folder-btn" class="button button-outline">Simpan ke Folder Pilihan</button>
+                        <button type="button" id="redownload-btn" class="button">Unduh Ulang PNG</button>
+                    </div>
+                    <a href="interaktif.html#todo-kunjungan" class="text-link" style="margin-top: 4px;">Lanjut susun agenda perjalanan →</a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="hwf-root" data-wordmark="pekalongan" data-bg="#111A24" data-ink="#EDE5D6" data-warm="#D95F36" data-gap="6" data-crop="0.22" data-grain="0.5">
+        <canvas aria-hidden="true"></canvas>
+        <span class="hwf-sr">pekalongan</span>
+        <div class="hwf-top">
+            <div class="hwf-brand">
+                <strong>Pekalongan Heritage</strong>
+                <span>©2026 · Kawasan Jetayu, Pekalongan</span>
+            </div>
+            <nav class="hwf-col" aria-label="Jelajah">
+                <h3>Jelajah</h3>
+                <ul>
+                    <li><a href="index.html">Beranda</a></li>
+                    <li><a href="budaya.html">Budaya &amp; Kuliner</a></li>
+                    <li><a href="galeri.html">Galeri</a></li>
+                </ul>
+            </nav>
+            <nav class="hwf-col" aria-label="Kunjungan">
+                <h3>Kunjungan</h3>
+                <ul>
+                    <li><a href="interaktif.html">Rencana Kunjungan</a></li>
+                    <li><a href="daftar-kontak.html">Reservasi</a></li>
+                    <li><a href="index.html#jadwal-kunjungan">Jadwal &amp; Tarif</a></li>
+                </ul>
+            </nav>
+            <nav class="hwf-col" aria-label="Keanggotaan">
+                <h3>Keanggotaan</h3>
+                <ul>
+                    <li><a href="php/login.php">Masuk</a></li>
+                    <li><a href="php/register.php">Registrasi</a></li>
+                    <li><a href="php/dashboard.php">Dashboard</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="hwf-rule-wrap">
+            <div class="hwf-rule">
+                <button type="button" class="hwf-up">Kembali ke atas ↑</button>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/app.js"></script>
+    <script src="js/receipt-printer.js"></script>
+    <script src="js/halftone-footer.js"></script>
+    <script>
+        (function () {
+            var DEST_PRICE = {
+                "Museum Batik Pekalongan": 7000,
+                "Kampung Batik Kauman": 50000,
+                "Kawasan Kota Lama Jetayu": 0,
+                "Pantai Pasir Kencana": 15000
+            };
+            var ACTIVITY_PRICE = {
+                "Workshop Canting": 50000,
+                "Tur Kuliner Megono": 35000,
+                "Fotografi Jetayu": 25000
+            };
+
+            function makeOrderNumber(seedStr) {
+                var hash = 17;
+                for (var i = 0; i < seedStr.length; i++) {
+                    hash = (hash * 31 + seedStr.charCodeAt(i)) % 9000;
+                }
+                return String(1000 + hash);
+            }
+
+            function formatDisplayDate(isoDate) {
+                var now = new Date();
+                var timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+                if (isoDate) {
+                    var parts = isoDate.split("-");
+                    if (parts.length === 3) {
+                        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                        var formatted = d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+                        return formatted + ", " + timeStr + " WIB";
+                    }
+                }
+                return now.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + ", " + timeStr + " WIB";
+            }
+
+            var activePrinter = null;
+
+            function setSaveStatus(info) {
+                var statusEl = document.getElementById("receipt-save-status");
+                var actionsEl = document.getElementById("receipt-save-actions");
+                if (!statusEl || !info) return;
+
+                statusEl.classList.add("is-visible");
+                if (actionsEl) actionsEl.classList.add("is-visible");
+
+                if (info.error) {
+                    statusEl.classList.add("is-error");
+                    statusEl.textContent = "Gagal menyimpan otomatis: " + info.error + ". Gunakan tombol Unduh Ulang PNG di bawah.";
+                } else {
+                    statusEl.classList.remove("is-error");
+                    var where = info.method === "directory"
+                        ? 'folder "' + info.location + '"'
+                        : info.location + " perangkat Anda";
+                    statusEl.textContent = "Struk tersimpan sebagai " + info.filename + " di " + where + ".";
+                }
+            }
+
+            function showReceipt(data, shouldScroll, autoPrint) {
+                var stage = document.getElementById("receipt-stage");
+                var host = document.getElementById("receipt-printer-host");
+                var statusEl = document.getElementById("receipt-save-status");
+                var actionsEl = document.getElementById("receipt-save-actions");
+                if (statusEl) {
+                    statusEl.classList.remove("is-visible", "is-error");
+                    statusEl.textContent = "";
+                }
+                if (actionsEl) actionsEl.classList.remove("is-visible");
+
+                stage.style.display = "flex";
+                activePrinter = window.mountReceiptPrinter(host, {
+                    store: "PEKALONGAN HERITAGE",
+                    address: "Kawasan Jetayu, Kota Pekalongan",
+                    orderNumber: data.orderNumber,
+                    table: data.jenisShort,
+                    date: formatDisplayDate(data.tanggal),
+                    guestName: data.nama,
+                    guestEmail: data.email,
+                    note: data.catatan,
+                    items: data.items,
+                    taxRate: 0.05,
+                    tips: [0, 0.05, 0.1, 0.15],
+                    defaultTip: 0.05,
+                    message: "Sampai jumpa di Pekalongan",
+                    autoPrint: autoPrint,
+                    autoSaveOnTear: true,
+                    onSaved: setSaveStatus
+                });
+                if (shouldScroll) {
+                    stage.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            }
+
+            function buildFromParams(params) {
+                var nama = params.get("nama");
+                if (!nama) return null;
+
+                var email = params.get("email") || "";
+                var peserta = Math.max(1, parseInt(params.get("peserta") || "1", 10) || 1);
+                var tanggal = params.get("tanggal") || "";
+                var destinasi = params.get("destinasi") || "Museum Batik Pekalongan";
+                var jenis = params.get("jenis") || "Individu / Keluarga";
+                var catatan = (params.get("catatan") || "").trim();
+                var minatList = params.getAll("minat");
+
+                var items = [{
+                    name: destinasi,
+                    quantity: peserta,
+                    price: DEST_PRICE.hasOwnProperty(destinasi) ? DEST_PRICE[destinasi] : 10000
+                }];
+
+                minatList.forEach(function (act) {
+                    items.push({
+                        name: act,
+                        quantity: peserta,
+                        price: ACTIVITY_PRICE.hasOwnProperty(act) ? ACTIVITY_PRICE[act] : 25000
+                    });
+                });
+
+                var jenisShort = jenis.indexOf("Sekolah") !== -1 ? "Rombongan"
+                    : jenis.indexOf("Mancanegara") !== -1 ? "Mancanegara"
+                    : "Individu";
+
+                return {
+                    nama: nama,
+                    email: email,
+                    tanggal: tanggal,
+                    jenisShort: jenisShort,
+                    catatan: catatan,
+                    items: items,
+                    orderNumber: makeOrderNumber(nama + "|" + tanggal + "|" + destinasi + "|" + peserta)
+                };
+            }
+
+            var saveFolderBtn = document.getElementById("save-folder-btn");
+            if (saveFolderBtn) {
+                if (typeof window.showDirectoryPicker !== "function") {
+                    saveFolderBtn.style.display = "none";
+                } else {
+                    saveFolderBtn.addEventListener("click", function () {
+                        if (activePrinter) activePrinter.save({ chooseFolder: true });
+                    });
+                }
+            }
+
+            var redownloadBtn = document.getElementById("redownload-btn");
+            if (redownloadBtn) {
+                redownloadBtn.addEventListener("click", function () {
+                    if (activePrinter) activePrinter.save({ chooseFolder: false });
+                });
+            }
+
+            // Otomatis cetak struk bila halaman dibuka dari hasil submit GET
+            var reservationData = buildFromParams(new URLSearchParams(window.location.search));
+            if (reservationData) {
+                showReceipt(reservationData, true, true);
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+/* ==========================================================================
+   PEKALONGAN HERITAGE — THERMAL RECEIPT PRINTER (css/receipt-printer.css)
+   Adaptasi vanilla CSS dari komponen Receipt Printer (@emiralbayrak038)
+   dengan animasi motor print, layar LCD, tombol taktil, gigi sobekan kertas,
+   serta fisika drag-to-tear.
+   ========================================================================== */
+
+.receipt-stage {
+    margin-top: 28px;
+    padding: 36px 20px 28px 20px;
+    background-color: #EFE8DC;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+}
+
+.receipt-stage-header {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.receipt-stage-header p {
+    margin: 4px 0 0 0;
+    font-size: 0.86rem;
+    color: #706558;
+}
+
+/* Container Printer */
+.rp-root {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+    user-select: none;
+    -webkit-user-select: none;
+    padding-bottom: 42px;
+    font-family: var(--font-sans, 'IBM Plex Sans', system-ui, sans-serif);
+}
+
+/* Body Printer — Indigo Batik Pekalongan (selaras palet situs) */
+.rp-body {
+    position: relative;
+    z-index: 2;
+    border-radius: 26px;
+    background: linear-gradient(180deg, #2B4257, #1B2C3D 48%, #121E2B);
+    padding: 16px 16px 36px 16px;
+    color: #EDE5D6;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+        0 26px 40px -24px rgba(18, 30, 43, 0.72);
+    will-change: transform;
+}
+
+.rp-body.is-printing {
+    animation: rp-vibrate 0.22s linear infinite;
+}
+
+@keyframes rp-vibrate {
+    0%   { transform: translateY(0px); }
+    25%  { transform: translateY(0.7px); }
+    50%  { transform: translateY(0px); }
+    75%  { transform: translateY(0.5px); }
+    100% { transform: translateY(0px); }
+}
+
+/* Layar LCD */
+.rp-lcd {
+    display: flex;
+    height: 74px;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 16px;
+    background-color: #0D151E;
+    padding: 0 16px;
+    box-shadow:
+        inset 0 2px 7px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.rp-lcd-label {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.2;
+    color: #9FB0C2;
+}
+
+.rp-lcd-total {
+    margin: 2px 0 0 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 28px;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: #F4E9D4;
+}
+
+.rp-lcd-status {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #9FB0C2;
+    white-space: nowrap;
+}
+
+.rp-led {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background-color: #D4B483;
+    box-shadow: 0 0 8px rgba(212, 180, 131, 0.8);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rp-led.is-printing {
+    background-color: #E07A54;
+    box-shadow: 0 0 8px rgba(224, 122, 84, 0.9);
+    animation: rp-led-pulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes rp-led-pulse {
+    from { opacity: 1; }
+    to   { opacity: 0.4; }
+}
+
+/* Pilihan Tip / Apresiasi Pemandu */
+.rp-tip-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rp-tip-caption {
+    width: 100%;
+    margin: 10px 0 0 0;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9FB0C2;
+}
+
+.rp-tip-btn {
+    flex: 1;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background-color: #365068;
+    color: #F4ECE0;
+    cursor: pointer;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 2.5px 0 #0B141D;
+    transition: background-color 0.1s ease, color 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+}
+
+.rp-tip-btn:focus-visible {
+    outline: 2px solid #EDE5D6;
+    outline-offset: 1px;
+}
+
+.rp-tip-btn:not(:disabled):active {
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0.5px 0 #0B141D;
+}
+
+.rp-tip-btn.is-selected {
+    transform: translateY(1.5px);
+    background-color: #0D151E;
+    color: #F4E9D4;
+    box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.65),
+        0 1px 0 rgba(255, 255, 255, 0.12);
+    text-shadow: 0 0 8px rgba(212, 180, 131, 0.45);
+}
+
+.rp-tip-btn:disabled {
+    cursor: default;
+}
+
+.rp-tip-btn:disabled:not(.is-selected) {
+    opacity: 0.55;
+}
+
+/* Tombol Aksi Utama (Krem Taktil) */
+.rp-action-btn {
+    position: relative;
+    margin-top: 12px;
+    width: 100%;
+    height: 50px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #FBF6EC, #EAE0CC);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #1B2C3D;
+    cursor: pointer;
+    box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 3px 0 #0B141D,
+        0 10px 16px -6px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.rp-action-btn:focus-visible {
+    outline: 2px solid #EDE5D6;
+    outline-offset: 2px;
+}
+
+.rp-action-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 1px 0 #0B141D,
+        0 4px 8px -4px rgba(0, 0, 0, 0.5);
+}
+
+.rp-action-btn.is-busy {
+    cursor: default;
+}
+
+.rp-action-btn.is-busy .rp-action-label {
+    color: rgba(27, 44, 61, 0.62);
+}
+
+.rp-action-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transition: opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1), transform 0.18s cubic-bezier(0.23, 1, 0.32, 1), filter 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rp-action-label.is-entering {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+}
+
+.rp-action-label.is-exiting {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(3px);
+}
+
+/* Slot Keluar Kertas + Sisa Sobekan */
+.rp-slot {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 13px;
+    height: 11px;
+    border-radius: 999px;
+    background-color: #070C12;
+    box-shadow:
+        inset 0 2px 4px #000000,
+        0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.rp-stub {
+    position: absolute;
+    left: 15px;
+    right: 15px;
+    top: 5px;
+    height: 8px;
+    background-color: #e9e3d4;
+    display: none;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 9px 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 9px 100%;
+}
+
+.rp-root.is-cut .rp-stub {
+    display: block;
+}
+
+/* Area Kertas Struk */
+.rp-paper-clip {
+    position: relative;
+    z-index: 1;
+    margin-top: -19px;
+    padding: 0 36px;
+    clip-path: inset(0 -80px -280px -80px);
+}
+
+.rp-paper-mover {
+    transform-origin: 50% 0%;
+    will-change: transform, opacity;
+}
+
+.rp-paper-mover.is-draggable {
+    cursor: grab;
+}
+
+.rp-paper-mover.is-draggable:active {
+    cursor: grabbing;
+}
+
+.rp-paper-mover.is-printed {
+    touch-action: none;
+}
+
+.rp-paper-shadow {
+    position: relative;
+    filter: drop-shadow(0 1px 1px rgba(40, 30, 10, 0.2)) drop-shadow(0 16px 16px rgba(40, 30, 10, 0.2));
+}
+
+.rp-paper-roll-tail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -48px;
+    height: 49px;
+    background-color: #f3eee2;
+}
+
+.rp-root.is-cut .rp-paper-roll-tail {
+    display: none;
+}
+
+.rp-paper {
+    position: relative;
+    background: linear-gradient(180deg, #f3eee2, #fffdf8 40%, #f7f3e8);
+    padding: 28px 20px 32px 20px;
+    font-family: var(--font-mono, 'IBM Plex Mono', Consolas, monospace);
+    font-size: 11.5px;
+    line-height: 18px;
+    color: #2a2926;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 9px 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 9px 100%;
+}
+
+.rp-root.is-cut .rp-paper {
+    -webkit-mask:
+        conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 9px 51% repeat-x,
+        conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 9px 51% repeat-x;
+    mask:
+        conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 9px 51% repeat-x,
+        conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 9px 51% repeat-x;
+}
+
+.rp-store {
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-sans, 'IBM Plex Sans', system-ui, sans-serif);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+    letter-spacing: -0.02em;
+    color: #1f1e1c;
+}
+
+.rp-address {
+    margin: 2px 0 0 0;
+    text-align: center;
+    font-size: 11px;
+    color: #4a4741;
+}
+
+.rp-rule {
+    margin: 11px 0;
+    border-top: 1px dashed rgba(42, 41, 38, 0.35);
+}
+
+.rp-line {
+    margin: 0 0 2px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.rp-line span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rp-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.rp-total-line {
+    margin: 6px 0 0 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 22px;
+}
+
+.rp-note {
+    margin: 4px 0 0 0;
+    font-size: 10.5px;
+    color: #55514a;
+    word-break: break-word;
+}
+
+.rp-barcode {
+    display: block;
+    width: 100%;
+    height: 34px;
+    margin-top: 14px;
+}
+
+.rp-message {
+    margin: 8px 0 0 0;
+    text-align: center;
+    font-size: 11.5px;
+    color: #2a2926;
+}
+
+.rp-slot-shadow {
+    pointer-events: none;
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    top: 0;
+    height: 18px;
+    background: linear-gradient(180deg, rgba(40, 32, 16, 0.42), rgba(40, 32, 16, 0));
+    transition: opacity 0.15s ease;
+}
+
+.rp-root.is-idle .rp-slot-shadow,
+.rp-root.is-cut .rp-slot-shadow {
+    opacity: 0;
+}
+
+/* Status & Aksi Simpan Struk ke Lokal */
+.rp-save-status {
+    margin: 8px 0 10px 0;
+    padding: 8px 12px;
+    max-width: 360px;
+    text-align: center;
+    font-family: var(--font-mono, 'IBM Plex Mono', Consolas, monospace);
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: #1F3D29;
+    background-color: #EEF3EC;
+    border: 1px solid #B9CBB3;
+    border-left: 3px solid #2E5E3E;
+    display: none;
+}
+
+.rp-save-status.is-visible {
+    display: block;
+}
+
+.rp-save-status.is-error {
+    color: #6B251B;
+    background-color: #FBECE9;
+    border-color: #E3B5AD;
+    border-left-color: #963829;
+}
+
+.rp-save-actions {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.rp-save-actions.is-visible {
+    display: flex;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .rp-body.is-printing,
+    .rp-led.is-printing {
+        animation: none;
+    }
+}
+
+@media (max-width: 420px) {
+    .rp-paper-clip {
+        padding: 0 22px;
+    }
+    .rp-slot-shadow {
+        left: 22px;
+        right: 22px;
+    }
+}

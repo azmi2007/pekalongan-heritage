@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Kunjungan — Pekalongan Heritage</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 20px 24px;
+            font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+            background-color: #FCF9F4;
+            color: #211C17;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+        h2 {
+            margin: 0 0 12px 0;
+            font-family: Georgia, serif;
+            font-weight: 500;
+            color: #211C17;
+            font-size: 19px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+        }
+        th, td {
+            padding: 10px 10px;
+            border-bottom: 1px solid rgba(33, 28, 23, 0.12);
+            text-align: left;
+        }
+        th {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #716659;
+            border-bottom: 1px solid rgba(33, 28, 23, 0.24);
+        }
+        tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        .status-box {
+            margin-top: 14px;
+            padding: 10px 14px;
+            background-color: rgba(31, 51, 71, 0.06);
+            border-radius: 8px;
+            font-size: 13px;
+            color: #4F473E;
+        }
+    </style>
+</head>
+<body>
+    <h2>Jadwal operasional destinasi</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Destinasi</th>
+                <th>Jam Buka</th>
+                <th>Tiket Masuk</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Museum Batik Pekalongan</td>
+                <td>08.00 – 15.00 WIB</td>
+                <td>Rp 7.000</td>
+            </tr>
+            <tr>
+                <td>Kampung Batik Kauman</td>
+                <td>09.00 – 17.00 WIB</td>
+                <td>Gratis (Workshop Rp 50.000)</td>
+            </tr>
+            <tr>
+                <td>Pantai Pasir Kencana</td>
+                <td>06.00 – 21.00 WIB</td>
+                <td>Rp 15.000</td>
+            </tr>
+            <tr>
+                <td>Kawasan Kota Lama Jetayu</td>
+                <td>Terbuka 24 Jam</td>
+                <td>Gratis</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        var waktuSekarang = new Date();
+        var jam = waktuSekarang.getHours();
+        var pesanStatus = (jam >= 8 && jam < 15)
+            ? "Museum Batik saat ini sedang dibuka untuk kunjungan."
+            : "Museum Batik buka pukul 08.00–15.00 WIB. Kawasan Jetayu dan Pasir Kencana tetap dapat dikunjungi sesuai jadwal.";
+        document.write('<div class="status-box"><strong>Status (' + waktuSekarang.toLocaleDateString('id-ID') + '):</strong> ' + pesanStatus + '</div>');
+    </script>
+</body>
+</html>

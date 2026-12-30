@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeri Foto — Pekalongan Heritage</title>
+    <!-- Bootstrap v5.3 via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/card-swap.css">
+    <link rel="stylesheet" href="css/halftone-footer.css">
+</head>
+<body class="bs-archival">
+    <!-- Bootstrap v5.3 Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-archival sticky-top">
+        <div class="container">
+            <a class="navbar-brand brand-mark" href="index.html">
+                <span class="brand-title">Pekalongan</span>
+                <span class="brand-sub">Heritage</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#bsNavbar" aria-controls="bsNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="bsNavbar">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Beranda</a></li>
+                    <li class="nav-item"><a class="nav-link" href="budaya.html">Budaya &amp; Kuliner</a></li>
+                    <li class="nav-item"><a class="nav-link active" aria-current="page" href="galeri.html">Galeri</a></li>
+                    <li class="nav-item"><a class="nav-link" href="interaktif.html">Rencana Kunjungan</a></li>
+                    <li class="nav-item"><a class="nav-link" href="daftar-kontak.html">Reservasi</a></li>
+                    <li class="nav-item ms-lg-2"><a class="btn btn-dark btn-sm" href="php/login.php">Masuk</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Full-width Header (.container-fluid) -->
+    <header class="container-fluid py-5 border-bottom" style="background-color: #ECE4D6; border-color: rgba(33,28,23,0.1) !important;">
+        <div class="container">
+            <h1 class="mb-2">Galeri foto Pekalongan</h1>
+            <p class="mb-0 text-muted-heritage" style="max-width: 65ch;">
+                Arsip foto bangunan Jetayu, aktivitas pengrajin batik, pesisir Pasir Kencana, dan hidangan khas setempat.
+            </p>
+        </div>
+    </header>
+
+    <main class="container my-5">
+        <!-- Bootstrap Alerts -->
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-baseline pb-2 mb-3 border-bottom">
+                <h2 class="h4 mb-0">Informasi pengunjung</h2>
+            </div>
+            <div class="alert alert-info mb-2" role="alert">
+                <strong>Agenda tahunan:</strong> Pekan Batik Nusantara Pekalongan biasa digelar setiap Oktober di Kawasan Jetayu.
+            </div>
+            <div class="alert alert-success mb-2" role="alert">
+                <strong>Tarif rombongan pelajar:</strong> Potongan 20% tersedia untuk kunjungan sekolah atau kampus di Museum Batik.
+            </div>
+            <div class="alert alert-danger mb-0" role="alert">
+                <strong>Tata tertib ruang pamer:</strong> Jangan menyentuh kain kuno tanpa pendamping museum dan matikan lampu kilat kamera.
+            </div>
+        </section>
+
+        <!-- Bootstrap Carousel -->
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-baseline pb-2 mb-3 border-bottom">
+                <h2 class="h4 mb-0">Sorotan pilihan</h2>
+                <span class="meta-note">01 — 03</span>
+            </div>
+            <div id="heritageCarousel" class="carousel slide carousel-heritage" data-bs-ride="carousel">
+                <div class="carousel-indicators">
+                    <button type="button" data-bs-target="#heritageCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                    <button type="button" data-bs-target="#heritageCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+                    <button type="button" data-bs-target="#heritageCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+                </div>
+                <div class="carousel-inner">
+                    <div class="carousel-item active" data-bs-interval="4500">
+                        <img src="assets/images/hero-pekalongan.jpg" class="d-block w-100" alt="Kawasan Kota Lama Jetayu Pekalongan">
+                        <div class="carousel-caption d-none d-md-block carousel-caption-heritage">
+                            <h3 class="text-white h5 mb-1">Kawasan Kota Lama Jetayu</h3>
+                            <p class="mb-0 text-light small">Fasad bangunan Indisch dan deretan kain batik yang dijemur di beranda.</p>
+                        </div>
+                    </div>
+                    <div class="carousel-item" data-bs-interval="4500">
+                        <img src="assets/images/museum-batik.jpg" class="d-block w-100" alt="Museum Batik Pekalongan">
+                        <div class="carousel-caption d-none d-md-block carousel-caption-heritage">
+                            <h3 class="text-white h5 mb-1">Museum Batik Pekalongan</h3>
+                            <p class="mb-0 text-light small">Pusat konservasi dan ruang belajar sejarah tekstil Nusantara sejak 2006.</p>
+                        </div>
+                    </div>
+                    <div class="carousel-item" data-bs-interval="4500">
+                        <img src="assets/images/pantai-pasir-kencana.jpg" class="d-block w-100" alt="Pantai Pasir Kencana">
+                        <div class="carousel-caption d-none d-md-block carousel-caption-heritage">
+                            <h3 class="text-white h5 mb-1">Pantai Pasir Kencana</h3>
+                            <p class="mb-0 text-light small">Dermaga kayu menghadap Laut Jawa saat matahari mulai turun.</p>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#heritageCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Sebelumnya</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#heritageCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Berikutnya</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Filter Langsung (berfungsi menyaring kartu di bawah) -->
+        <section class="soft-filter-panel mb-5">
+            <h2 class="h4 mb-3">Cari dokumentasi berdasarkan kata kunci atau kategori</h2>
+            <form id="bs-filter-form" class="form-inline mb-2">
+                <div class="form-group mb-0 flex-grow-1">
+                    <label for="bs-cari" class="form-label small fw-semibold mb-1">Kata Kunci</label>
+                    <input type="text" id="bs-cari" class="form-control" placeholder="Cari museum, jlamprang, pantai, megono...">
+                </div>
+                <div class="form-group mb-0">
+                    <label for="bs-kategori" class="form-label small fw-semibold mb-1">Kategori</label>
+                    <select id="bs-kategori" class="form-select">
+                        <option value="all">Semua Kategori</option>
+                        <option value="sejarah">Sejarah &amp; Arsitektur</option>
+                        <option value="batik">Batik &amp; Kriya</option>
+                        <option value="kuliner">Kuliner Khas</option>
+                        <option value="pesisir">Wisata Pesisir</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Terapkan</button>
+                    <button type="reset" class="btn btn-secondary">Reset</button>
+                </div>
+            </form>
+            <div id="bs-filter-result" class="alert alert-info mb-0 d-none"></div>
+        </section>
+
+        <!-- Indeks Dokumentasi — Interactive CardSwap 3D Stack + Bootstrap Grid Strip -->
+        <section class="mb-4">
+            <div class="d-flex justify-content-between align-items-baseline pb-2 mb-4 border-bottom">
+                <h2 class="h4 mb-0">Indeks dokumentasi</h2>
+                <span id="gallery-count" class="meta-note">6 ITEM</span>
+            </div>
+
+            <div id="swap-showcase" class="row g-4 card-swap-layout mb-4">
+                <!-- Panel detail kartu aktif -->
+                <div class="col-12 col-lg-5">
+                    <div class="card swap-info-card h-100">
+                        <div class="card-header bg-heritage-indigo d-flex justify-content-between align-items-center">
+                            <span id="swap-info-badge">Sejarah</span>
+                            <span id="swap-info-counter" class="swap-info-num">01 / 06</span>
+                        </div>
+                        <div class="card-body p-4 d-flex flex-column">
+                            <h3 id="swap-info-title" class="card-title h2 mb-2" style="font-family: 'Newsreader', serif;">Museum Batik</h3>
+                            <p id="swap-info-desc" class="card-text text-muted mb-4" style="min-height: 52px;">
+                                Koleksi batik lintas generasi di gedung cagar budaya tahun 1906.
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-auto">
+                                <a id="swap-info-link" href="budaya.html#sejarah-batik" class="btn btn-dark btn-sm">Lihat Detail</a>
+                                <span id="swap-info-place" class="meta-note">Jetayu</span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-top d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
+                            <div id="swap-dots" class="swap-dots" aria-label="Pilih slide"></div>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="swap-prev-btn" class="btn btn-outline-dark btn-sm" aria-label="Kartu sebelumnya">&larr;</button>
+                                <button type="button" id="swap-next-btn" class="btn btn-dark btn-sm" aria-label="Kartu berikutnya">&rarr;</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tumpukan Kartu 3D Interaktif (CardSwap) -->
+                <div class="col-12 col-lg-7">
+                    <div class="card-swap-stage-wrap">
+                        <div id="heritage-card-swap" style="width: 100%; height: 100%;"></div>
+                    </div>
+                    <p class="meta-note text-center mb-0 mt-1">
+                        Geser atau lempar kartu depan, klik kartu di belakang, atau gunakan tombol panah keyboard.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indeks Thumbnail Bootstrap Grid (.row, .col-sm-6, .col-md-4, .col-lg-3) -->
+            <div id="gallery-grid" class="row g-3"></div>
+
+            <div id="gallery-empty" class="alert alert-danger mt-4 d-none" role="alert">
+                Tidak ada dokumentasi yang cocok dengan kata kunci atau kategori tersebut.
+            </div>
+        </section>
+    </main>
+
+    <footer class="hwf-root" data-wordmark="pekalongan" data-bg="#111A24" data-ink="#EDE5D6" data-warm="#D95F36" data-gap="6" data-crop="0.22" data-grain="0.5">
+        <canvas aria-hidden="true"></canvas>
+        <span class="hwf-sr">pekalongan</span>
+        <div class="hwf-top">
+            <div class="hwf-brand">
+                <strong>Pekalongan Heritage</strong>
+                <span>©2026 · Kawasan Jetayu, Pekalongan</span>
+            </div>
+            <nav class="hwf-col" aria-label="Jelajah">
+                <h3>Jelajah</h3>
+                <ul>
+                    <li><a href="index.html">Beranda</a></li>
+                    <li><a href="budaya.html">Budaya &amp; Kuliner</a></li>
+                    <li><a href="galeri.html">Galeri</a></li>
+                </ul>
+            </nav>
+            <nav class="hwf-col" aria-label="Kunjungan">
+                <h3>Kunjungan</h3>
+                <ul>
+                    <li><a href="interaktif.html">Rencana Kunjungan</a></li>
+                    <li><a href="daftar-kontak.html">Reservasi</a></li>
+                    <li><a href="index.html#jadwal-kunjungan">Jadwal &amp; Tarif</a></li>
+                </ul>
+            </nav>
+            <nav class="hwf-col" aria-label="Keanggotaan">
+                <h3>Keanggotaan</h3>
+                <ul>
+                    <li><a href="php/login.php">Masuk</a></li>
+                    <li><a href="php/register.php">Registrasi</a></li>
+                    <li><a href="php/dashboard.php">Dashboard</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="hwf-rule-wrap">
+            <div class="hwf-rule">
+                <button type="button" class="hwf-up">Kembali ke atas ↑</button>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/card-swap.js"></script>
+    <script src="js/halftone-footer.js"></script>
+    <script>
+        (function () {
+            var ICONS = {
+                building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-4h6v4"/></svg>',
+                spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>',
+                pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>',
+                cup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18v2a7 7 0 01-7 7h-4a7 7 0 01-7-7v-2z"/><path d="M8 7V4M12 7V3M16 7V4"/></svg>',
+                map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-7 7-12a7 7 0 10-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+                wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>'
+            };
+
+            var ALL_ITEMS = [
+                {
+                    code: "01",
+                    badge: "Sejarah",
+                    headerClass: "bg-heritage-indigo",
+                    category: "sejarah",
+                    keywords: "museum batik jetayu kolonial arsitektur sejarah",
+                    title: "Museum Batik",
+                    desc: "Koleksi batik lintas generasi di gedung cagar budaya tahun 1906.",
+                    place: "Jetayu",
+                    cta: "Detail",
+                    btnClass: "btn-primary",
+                    href: "budaya.html#sejarah-batik",
+                    image: "assets/images/museum-batik.jpg",
+                    alt: "Museum Batik Pekalongan",
+                    iconSvg: ICONS.building
+                },
+                {
+                    code: "02",
+                    badge: "Kriya",
+                    headerClass: "bg-heritage-indigo",
+                    category: "batik",
+                    keywords: "motif jlamprang buketan kain mori kriya batik",
+                    title: "Motif Jlamprang",
+                    desc: "Pola geometris pesisiran yang lahir dari pertemuan tradisi lokal dan niaga.",
+                    place: "Kain Mori",
+                    cta: "Pelajari",
+                    btnClass: "btn-secondary",
+                    href: "budaya.html#sejarah-batik",
+                    image: "assets/images/motif-jlamprang.jpg",
+                    alt: "Motif Batik Jlamprang",
+                    iconSvg: ICONS.spark
+                },
+                {
+                    code: "03",
+                    badge: "Bengkel",
+                    headerClass: "bg-heritage-indigo",
+                    category: "batik",
+                    keywords: "kampung batik kauman workshop canting malam pengrajin",
+                    title: "Kampung Kauman",
+                    desc: "Sesi mencoba canting dan malam panas langsung bersama perajin.",
+                    place: "Workshop",
+                    cta: "Estimasi",
+                    btnClass: "btn-success",
+                    href: "interaktif.html#kalkulator-wisata",
+                    image: "assets/images/kampung-batik.jpg",
+                    alt: "Workshop Batik Kauman",
+                    iconSvg: ICONS.pen
+                },
+                {
+                    code: "04",
+                    badge: "Kuliner",
+                    headerClass: "bg-heritage-indigo",
+                    category: "kuliner",
+                    keywords: "kuliner nasi megono soto tauto teh melati makan",
+                    title: "Megono & Tauto",
+                    desc: "Hidangan sarapan dan kuah tauco yang menjadi ciri khas kota ini.",
+                    place: "Kuliner",
+                    cta: "Lihat Menu",
+                    btnClass: "btn-light border",
+                    href: "budaya.html#tabel-kuliner",
+                    image: "assets/images/kuliner-pekalongan.jpg",
+                    alt: "Nasi Megono dan Soto Tauto",
+                    iconSvg: ICONS.cup
+                },
+                {
+                    code: "05",
+                    badge: "Kawasan",
+                    headerClass: "bg-heritage-indigo",
+                    category: "sejarah",
+                    keywords: "kota lama jetayu jalan bersejarah kolonial indisch",
+                    title: "Kota Lama Jetayu",
+                    desc: "Ruas jalan tua dengan rumah kolonial, gereja, dan toko batik lawas.",
+                    place: "Terbuka",
+                    cta: "Jadwal",
+                    btnClass: "btn-primary",
+                    href: "index.html#jadwal-kunjungan",
+                    image: "assets/images/hero-pekalongan.jpg",
+                    alt: "Kawasan Kota Lama Jetayu",
+                    iconSvg: ICONS.map
+                },
+                {
+                    code: "06",
+                    badge: "Pesisir",
+                    headerClass: "bg-heritage-indigo",
+                    category: "pesisir",
+                    keywords: "pantai pasir kencana laut jawa senja dermaga pesisir",
+                    title: "Pasir Kencana",
+                    desc: "Taman tepi Laut Jawa yang ramai menjelang sore hari.",
+                    place: "Utara",
+                    cta: "Agendakan",
+                    btnClass: "btn-secondary",
+                    href: "interaktif.html#todo-kunjungan",
+                    image: "assets/images/pantai-pasir-kencana.jpg",
+                    alt: "Pantai Pasir Kencana",
+                    iconSvg: ICONS.wave
+                }
+            ];
+
+            var swapHost = document.getElementById("heritage-card-swap");
+            var showcase = document.getElementById("swap-showcase");
+            var gridEl = document.getElementById("gallery-grid");
+            var emptyEl = document.getElementById("gallery-empty");
+            var countEl = document.getElementById("gallery-count");
+            var infoBadge = document.getElementById("swap-info-badge");
+            var infoCounter = document.getElementById("swap-info-counter");
+            var infoTitle = document.getElementById("swap-info-title");
+            var infoDesc = document.getElementById("swap-info-desc");
+            var infoLink = document.getElementById("swap-info-link");
+            var infoPlace = document.getElementById("swap-info-place");
+            var dotsEl = document.getElementById("swap-dots");
+            var prevBtn = document.getElementById("swap-prev-btn");
+            var nextBtn = document.getElementById("swap-next-btn");
+            var form = document.getElementById("bs-filter-form");
+            var inputCari = document.getElementById("bs-cari");
+            var selectKat = document.getElementById("bs-kategori");
+            var statusBox = document.getElementById("bs-filter-result");
+
+            var swapInstance = null;
+            var currentItems = ALL_ITEMS.slice();
+
+            function pad2(n) {
+                return n < 10 ? "0" + n : String(n);
+            }
+
+            function updateActiveUI(idx) {
+                var item = currentItems[idx];
+                if (!item) return;
+
+                infoBadge.textContent = item.badge;
+                infoCounter.textContent = pad2(idx + 1) + " / " + pad2(currentItems.length);
+                infoTitle.textContent = item.title;
+                infoDesc.textContent = item.desc;
+                infoLink.href = item.href;
+                infoLink.textContent = item.cta;
+                infoPlace.textContent = item.place;
+
+                var dots = dotsEl.querySelectorAll(".swap-dot");
+                for (var i = 0; i < dots.length; i++) {
+                    dots[i].classList.toggle("is-active", i === idx);
+                }
+
+                var thumbs = gridEl.querySelectorAll(".swap-thumb-card");
+                for (var j = 0; j < thumbs.length; j++) {
+                    thumbs[j].classList.toggle("is-active", j === idx);
+                }
+            }
+
+            function renderDots() {
+                dotsEl.innerHTML = "";
+                currentItems.forEach(function (item, idx) {
+                    var dot = document.createElement("button");
+                    dot.type = "button";
+                    dot.className = "swap-dot";
+                    dot.setAttribute("aria-label", "Lihat " + item.title);
+                    dot.addEventListener("click", function () {
+                        if (swapInstance) swapInstance.goTo(idx);
+                    });
+                    dotsEl.appendChild(dot);
+                });
+            }
+
+            function renderGrid() {
+                gridEl.innerHTML = "";
+                currentItems.forEach(function (item, idx) {
+                    var col = document.createElement("div");
+                    col.className = "col-6 col-sm-6 col-md-4 col-lg-3";
+
+                    var card = document.createElement("div");
+                    card.className = "card h-100 swap-thumb-card";
+                    card.setAttribute("role", "button");
+                    card.setAttribute("tabindex", "0");
+                    card.setAttribute("aria-label", "Tampilkan kartu " + item.title);
+
+                    var header = document.createElement("div");
+                    header.className = "card-header py-1 px-2 " + item.headerClass;
+                    header.textContent = item.badge;
+                    card.appendChild(header);
+
+                    var img = document.createElement("img");
+                    img.src = item.image;
+                    img.alt = item.alt;
+                    img.className = "card-img-top";
+                    img.style.height = "92px";
+                    img.style.objectFit = "cover";
+                    card.appendChild(img);
+
+                    var body = document.createElement("div");
+                    body.className = "card-body p-2";
+                    var title = document.createElement("h3");
+                    title.className = "card-title mb-0";
+                    title.style.fontSize = "0.95rem";
+                    title.style.fontFamily = "'Newsreader', serif";
+                    title.textContent = item.title;
+                    body.appendChild(title);
+                    card.appendChild(body);
+
+                    var selectThis = function () {
+                        if (swapInstance) swapInstance.goTo(idx);
+                        showcase.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    };
+                    card.addEventListener("click", selectThis);
+                    card.addEventListener("keydown", function (e) {
+                        if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            selectThis();
+                        }
+                    });
+
+                    col.appendChild(card);
+                    gridEl.appendChild(col);
+                });
+            }
+
+            function mountDeck(items) {
+                if (swapInstance) {
+                    swapInstance.destroy();
+                    swapInstance = null;
+                }
+                currentItems = items;
+                countEl.textContent = items.length + " ITEM";
+
+                if (items.length === 0) {
+                    showcase.classList.add("d-none");
+                    gridEl.innerHTML = "";
+                    emptyEl.classList.remove("d-none");
+                    return;
+                }
+
+                showcase.classList.remove("d-none");
+                emptyEl.classList.add("d-none");
+                renderDots();
+                renderGrid();
+
+                swapInstance = window.createCardSwap(swapHost, {
+                    items: items,
+                    width: 390,
+                    height: 280,
+                    cardDistance: 44,
+                    verticalDistance: 42,
+                    depth: 82,
+                    skewAmount: 5,
+                    visibleCards: Math.min(4, items.length),
+                    delay: 4200,
+                    autoplay: items.length > 1,
+                    pauseOnHover: true,
+                    draggable: items.length > 1,
+                    bounce: 0.35,
+                    parallax: 0.45,
+                    hoverSpread: 0.12,
+                    dim: 0.48,
+                    cardRadius: 12,
+                    intro: true,
+                    onChange: updateActiveUI
+                });
+
+                prevBtn.disabled = items.length < 2;
+                nextBtn.disabled = items.length < 2;
+            }
+
+            function applyFilter(showNotice) {
+                var kw = inputCari.value.trim().toLowerCase();
+                var kat = selectKat.value;
+                var filtered = ALL_ITEMS.filter(function (item) {
+                    var matchKat = kat === "all" || item.category === kat;
+                    var hay = (item.keywords + " " + item.title + " " + item.desc + " " + item.place).toLowerCase();
+                    var matchKw = kw === "" || hay.indexOf(kw) !== -1;
+                    return matchKat && matchKw;
+                });
+
+                mountDeck(filtered);
+
+                if (showNotice) {
+                    var labelKat = selectKat.options[selectKat.selectedIndex].text;
+                    statusBox.classList.remove("d-none");
+                    statusBox.textContent =
+                        'Menampilkan ' + filtered.length + ' dokumentasi untuk kategori "' + labelKat + '"' +
+                        (kw ? ' dengan kata kunci "' + kw + '".' : ".");
+                } else {
+                    statusBox.classList.add("d-none");
+                }
+            }
+
+            prevBtn.addEventListener("click", function () {
+                if (swapInstance) swapInstance.prev();
+            });
+            nextBtn.addEventListener("click", function () {
+                if (swapInstance) swapInstance.next();
+            });
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+                applyFilter(true);
+            });
+            inputCari.addEventListener("input", function () {
+                applyFilter(false);
+            });
+            selectKat.addEventListener("change", function () {
+                applyFilter(true);
+            });
+            form.addEventListener("reset", function () {
+                setTimeout(function () { applyFilter(false); }, 0);
+            });
+
+            mountDeck(ALL_ITEMS);
+        })();
+    </script>
+</body>
+</html>
