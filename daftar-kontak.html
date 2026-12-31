@@ -15,7 +15,7 @@
     <header id="site-header">
         <div class="site-container navbar-custom">
             <a href="index.html" class="brand-mark">
-                <span class="brand-badge-sm" aria-hidden="true">P</span>
+                <img class="brand-logo-img" src="assets/images/logo-pekalongan.png" alt="Logo Pekalongan Heritage" width="34" height="34">
                 <span class="brand-title">Pekalongan</span>
                 <span class="brand-sub">Heritage</span>
             </a>
@@ -230,9 +230,10 @@
                 return String(1000 + hash);
             }
 
-            function formatDisplayDate(isoDate) {
+            function formatDisplayDate(isoDate, forcedLang) {
                 var now = new Date();
-                var locale = isEn() ? "en-GB" : "id-ID";
+                var en = forcedLang ? forcedLang === "en" : isEn();
+                var locale = en ? "en-GB" : "id-ID";
                 var timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
                 if (isoDate) {
                     var parts = isoDate.split("-");
@@ -251,11 +252,13 @@
             }
 
             var activePrinter = null;
+            var lastSaveInfo = null;
 
             function setSaveStatus(info) {
                 var statusEl = document.getElementById("receipt-save-status");
                 var actionsEl = document.getElementById("receipt-save-actions");
                 if (!statusEl || !info) return;
+                lastSaveInfo = info;
 
                 statusEl.classList.add("is-visible");
                 if (actionsEl) actionsEl.classList.add("is-visible");
@@ -268,19 +271,24 @@
                 } else {
                     statusEl.classList.remove("is-error");
                     var where = info.method === "directory"
-                        ? (isEn() ? 'folder "' + info.location + '"' : 'folder "' + info.location + '"')
-                        : (isEn() ? "your device's " + info.location : info.location + " perangkat Anda");
+                        ? 'folder "' + info.location + '"'
+                        : (isEn() ? "your device's Downloads folder" : "folder Downloads perangkat Anda");
                     statusEl.textContent = isEn()
                         ? "Receipt saved as " + info.filename + " in " + where + "."
                         : "Struk tersimpan sebagai " + info.filename + " di " + where + ".";
                 }
             }
 
+            window.addEventListener("pekalongan:langchange", function () {
+                if (lastSaveInfo) setSaveStatus(lastSaveInfo);
+            });
+
             function showReceipt(data, shouldScroll, autoPrint) {
                 var stage = document.getElementById("receipt-stage");
                 var host = document.getElementById("receipt-printer-host");
                 var statusEl = document.getElementById("receipt-save-status");
                 var actionsEl = document.getElementById("receipt-save-actions");
+                lastSaveInfo = null;
                 if (statusEl) {
                     statusEl.classList.remove("is-visible", "is-error");
                     statusEl.textContent = "";
@@ -297,7 +305,7 @@
                     address: "Kawasan Jetayu, Kota Pekalongan",
                     orderNumber: data.orderNumber,
                     table: data.jenisShort,
-                    date: formatDisplayDate(data.tanggal),
+                    dateFormatter: function (lang) { return formatDisplayDate(data.tanggal, lang); },
                     guestName: data.nama,
                     guestEmail: data.email,
                     note: data.catatan,

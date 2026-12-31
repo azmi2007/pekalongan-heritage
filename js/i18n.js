@@ -404,7 +404,60 @@
         "Tanpa": "None",
         "Sampai jumpa di Pekalongan": "See you in Pekalongan",
         "Umum (10% min. 5 org, 20% min. 10 org)": "General (10% 5+, 20% 10+ guests)",
-        "Data aktif di MySQL": "Active records in MySQL"
+        "Data aktif di MySQL": "Active records in MySQL",
+        "arsip": "archive",
+        "Tambah Baru": "Add New",
+        "Perbarui Data": "Update Member",
+        "Tambah anggota baru": "Add new member",
+        "Edit data anggota": "Edit member",
+        "Simpan Anggota": "Save Member",
+        "Simpan Perubahan": "Save Changes",
+        "Password Baru (Opsional)": "New Password (Optional)",
+        "Kosongkan jika tidak diubah": "Leave blank to keep current",
+        "Minimal 6 karakter bila ingin mengganti password.": "At least 6 characters when changing password.",
+        "Direktori Anggota": "Member Directory",
+        "Daftar akun terdaftar": "Registered accounts",
+        "Cari nama, username, email...": "Search name, username, email...",
+        "Cari": "Search",
+        "Semua": "All",
+        "Anda": "You",
+        "Kurator": "Curator",
+        "Mode Baca Saja": "Read Only",
+        "Baca Saja": "Read Only",
+        "Hak Akses": "Access Level",
+        "Akun Anda": "Your Account",
+        "Visibilitas": "Visibility",
+        "Pribadi": "Private",
+        "Profil Saya": "My Profile",
+        "Identitas akun aktif": "Active account identity",
+        "Pengaturan Akun": "Account Settings",
+        "Kelola akun Anda": "Manage your account",
+        "Perbarui nama, username, email, atau password akun Anda. Peran tidak dapat diubah sendiri.": "Update your name, username, email, or password. Roles cannot be changed here.",
+        "Keamanan Password (Opsional)": "Password Security (Optional)",
+        "Password Saat Ini": "Current Password",
+        "Isi hanya jika ingin mengganti password": "Fill only if changing your password",
+        "Password Baru": "New Password",
+        "Konfirmasi Password Baru": "Confirm New Password",
+        "Ulangi password baru": "Repeat new password",
+        "Simpan Profil": "Save Profile",
+        "Edit Profil": "Edit Profile",
+        "ID Akun": "Account ID",
+        "Bergabung sejak": "Member since",
+        "Akses Peran": "Role Access",
+        "Akses penuh: dapat mengelola seluruh akun dan peran anggota.": "Full access: manage all accounts and member roles.",
+        "Akses Kurator: dapat melihat daftar Pengunjung dalam mode baca saja.": "Curator access: view Visitor list in read-only mode.",
+        "Akses Pengunjung: hanya dapat melihat dan mengelola profil akun sendiri.": "Visitor access: view and manage only your own profile.",
+        "Informasi akun Anda": "Your account details",
+        "Daftar pengunjung terdaftar": "Registered visitors",
+        "Pengunjung terbaru": "Recent visitors",
+        "Daftar peran dan anggota lainnya disembunyikan untuk privasi akun.": "Other roles and member records are hidden for account privacy.",
+        "Peran Kurator hanya dapat melihat akun Pengunjung dalam mode baca saja.": "Curators can only view Visitor accounts in read-only mode.",
+        "Peran Pengunjung hanya dapat melihat profil akun sendiri.": "Visitors can only view their own account profile.",
+        "Lihat data": "View member",
+        "Lihat Anggota": "View Members",
+        "Tidak ada anggota yang cocok dengan pencarian atau filter saat ini.": "No members match the current search or filter.",
+        "dewi_kartika": "dewi_kartika",
+        "Contoh: Dewi Kartika": "e.g. Dewi Kartika"
     };
 
     function normalize(s) {
@@ -437,6 +490,15 @@
         if (motifMatch) {
             return "Batik Motif List (" + motifMatch[1] + " items):";
         }
+        var pageMatch = /^Halaman\s+(\d+)\s*\/\s*(\d+)$/i.exec(norm);
+        if (pageMatch) {
+            return "Page " + pageMatch[1] + " / " + pageMatch[2];
+        }
+        var roMatch = /^Akses baca saja untuk peran (.+?)\.\s*Perubahan data hanya dapat dilakukan oleh Admin\.$/i.exec(norm);
+        if (roMatch) {
+            var roleEn = roMatch[1] === "Pengunjung" ? "Visitor" : roMatch[1] === "Kurator" ? "Curator" : roMatch[1];
+            return "Read-only access for " + roleEn + ". Only Admin can modify member records.";
+        }
         return raw;
     }
 
@@ -454,7 +516,7 @@
                     if (tag === "SCRIPT" || tag === "STYLE" || tag === "CODE" || tag === "TEXTAREA") {
                         return NodeFilter.FILTER_REJECT;
                     }
-                    if (parent.closest && parent.closest(".lang-switch")) {
+                    if (parent.closest && parent.closest(".lang-switch, .rp-root")) {
                         return NodeFilter.FILTER_REJECT;
                     }
                     return normalize(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
@@ -483,7 +545,7 @@
             var elems = root.querySelectorAll ? root.querySelectorAll("[placeholder], [title], [aria-label], input[type='submit'], input[type='reset']") : [];
             for (var j = 0; j < elems.length; j++) {
                 var el = elems[j];
-                if (el.closest && el.closest(".lang-switch")) continue;
+                if (el.closest && el.closest(".lang-switch, .rp-root")) continue;
                 var saved = origAttrs.get(el);
                 var written = lastWrittenAttrs.get(el);
                 if (!saved) {

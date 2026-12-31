@@ -5,13 +5,50 @@
 
 require_once __DIR__ . '/auth_check.php';
 
+// Sinkronisasi peran terbaru dari database sebelum otorisasi
+if ($conn && !empty($_SESSION['user_id'])) {
+    $meId = (int)$_SESSION['user_id'];
+    $meStmt = mysqli_prepare($conn, 'SELECT role FROM users WHERE id = ? LIMIT 1');
+    if ($meStmt) {
+        mysqli_stmt_bind_param($meStmt, 'i', $meId);
+        mysqli_stmt_execute($meStmt);
+        $meRes = mysqli_stmt_get_result($meStmt);
+        $meRow = $meRes ? mysqli_fetch_assoc($meRes) : null;
+        mysqli_stmt_close($meStmt);
+        if (!$meRow) {
+            $_SESSION = [];
+            session_destroy();
+            header('Location: login.php?status=logout');
+            exit;
+        }
+        $_SESSION['user_role'] = $meRow['role'];
+    }
+}
+
+$isAdmin = (($_SESSION['user_role'] ?? '') === 'Admin');
+if (!$isAdmin) {
+    set_flash('danger', 'Akses ditolak. Hanya akun Admin yang dapat mengubah data anggota.');
+    header('Location: dashboard.php?tab=anggota');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $redirectParams = ['tab' => 'anggota'];
+    $editId = (int)($_GET['id'] ?? 0);
+    if ($editId > 0) {
+        $redirectParams['edit'] = $editId;
+    }
+    header('Location: dashboard.php?' . http_build_query($redirectParams));
+    exit;
+}
+
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $errors = [];
 $user = null;
 
 if ($db_error || !$conn) {
     set_flash('danger', 'Koneksi database MySQL gagal. Pastikan MySQL berjalan di port ' . DB_PORT . '.');
-    header('Location: users_crud.php');
+    header('Location: dashboard.php?tab=anggota');
     exit;
 }
 
@@ -28,7 +65,7 @@ if ($id > 0) {
 
 if (!$user) {
     set_flash('danger', 'Data pengguna tidak ditemukan.');
-    header('Location: users_crud.php');
+    header('Location: dashboard.php?tab=anggota');
     exit;
 }
 
@@ -85,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             mysqli_stmt_close($stmt);
             set_flash('success', 'Data pengguna berhasil diperbarui.');
-            header('Location: users_crud.php');
+            header('Location: dashboard.php?tab=anggota');
             exit;
         } else {
             $errno = mysqli_errno($conn);
@@ -154,7 +191,7 @@ render_php_header('Edit Data Pengguna', 'users_crud.php');
                     </div>
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary fw-semibold">Simpan Perubahan</button>
-                        <a href="users_crud.php" class="btn btn-secondary">Batal</a>
+                        <a href="dashboard.php?tab=anggota" class="btn btn-secondary">Batal</a>
                     </div>
                 </form>
             </div>

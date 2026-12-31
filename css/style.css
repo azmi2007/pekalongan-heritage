@@ -305,6 +305,14 @@ code {
     color: var(--sogan);
 }
 
+.brand-logo-img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+}
+
 .brand-badge-sm {
     width: 28px;
     height: 28px;

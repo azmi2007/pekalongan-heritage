@@ -7,6 +7,346 @@
 
 require_once __DIR__ . '/auth_check.php';
 
+// Sinkronisasi peran terbaru dari database agar perubahan hak akses langsung berlaku
+$currentUserCreatedAt = null;
+if ($conn && !empty($_SESSION['user_id'])) {
+    $meId = (int)$_SESSION['user_id'];
+    $meStmt = mysqli_prepare($conn, 'SELECT name, username, email, role, created_at FROM users WHERE id = ? LIMIT 1');
+    if ($meStmt) {
+        mysqli_stmt_bind_param($meStmt, 'i', $meId);
+        mysqli_stmt_execute($meStmt);
+        $meRes = mysqli_stmt_get_result($meStmt);
+        $meRow = $meRes ? mysqli_fetch_assoc($meRes) : null;
+        mysqli_stmt_close($meStmt);
+
+        if (!$meRow) {
+            $_SESSION = [];
+            session_destroy();
+            header('Location: login.php?status=logout');
+            exit;
+        }
+        $_SESSION['user_name'] = $meRow['name'];
+        $_SESSION['user_username'] = $meRow['username'];
+        $_SESSION['user_email'] = $meRow['email'];
+        $_SESSION['user_role'] = $meRow['role'];
+        $currentUserCreatedAt = $meRow['created_at'] ?? null;
+    }
+}
+
+$currentUserRole = (string)($_SESSION['user_role'] ?? 'Pengunjung');
+$currentUserId = (int)($_SESSION['user_id'] ?? 0);
+$isAdmin = ($currentUserRole === 'Admin');
+$isKurator = ($currentUserRole === 'Kurator');
+$isVisitor = (!$isAdmin && !$isKurator);
+
+$allowedRoles = ['Pengunjung', 'Kurator', 'Admin'];
+$allowedTabs = ['overview', 'arsip', 'kunjungan', 'anggota', 'profil'];
+$activeTab = trim($_GET['tab'] ?? 'overview');
+if (!in_array($activeTab, $allowedTabs, true)) {
+    $activeTab = 'overview';
+}
+
+$profileErrors = [];
+$profileForm = [
+    'name' => (string)($_SESSION['user_name'] ?? ''),
+    'username' => (string)($_SESSION['user_username'] ?? ''),
+    'email' => (string)($_SESSION['user_email'] ?? ''),
+];
+
+$memberErrors = [];
+$formMode = 'create';
+$memberForm = [
+    'id' => 0,
+    'name' => '',
+    'username' => '',
+    'email' => '',
+    'role' => 'Pengunjung',
+];
+
+// =========================================================================
+// HANDLE UPDATE PROFIL SENDIRI (SEMUA ROLE — HANYA AKUN MILIK SENDIRI)
+// =========================================================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'update_profile') {
+    $activeTab = 'profil';
+    $pName = trim($_POST['name'] ?? '');
+    $pUsername = trim($_POST['username'] ?? '');
+    $pEmail = strtolower(trim($_POST['email'] ?? ''));
+    $pCurrentPassword = (string)($_POST['current_password'] ?? '');
+    $pNewPassword = (string)($_POST['new_password'] ?? '');
+    $pConfirmPassword = (string)($_POST['confirm_password'] ?? '');
+    $profileForm = [
+        'name' => $pName,
+        'username' => $pUsername,
+        'email' => $pEmail,
+    ];
+    $pNameLen = function_exists('mb_strlen') ? mb_strlen($pName, 'UTF-8') : strlen($pName);
+
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $profileErrors[] = 'Token keamanan tidak valid. Silakan muat ulang halaman.';
+    } elseif ($db_error || !$conn) {
+        $profileErrors[] = 'Koneksi database MySQL gagal. Pastikan MySQL berjalan di port ' . DB_PORT . '.';
+    } elseif ($pNameLen < 2 || !preg_match('/^[a-zA-Z0-9_.-]{2,50}$/', $pUsername) || !filter_var($pEmail, FILTER_VALIDATE_EMAIL)) {
+        $profileErrors[] = 'Nama (min. 2 karakter), username (2–50 huruf/angka/_), dan format email harus valid.';
+    }
+
+    $wantsPasswordChange = ($pNewPassword !== '' || $pConfirmPassword !== '' || $pCurrentPassword !== '');
+    if (empty($profileErrors) && $wantsPasswordChange) {
+        if ($pCurrentPassword === '') {
+            $profileErrors[] = 'Masukkan password saat ini untuk mengganti password.';
+        } elseif (strlen($pNewPassword) < 6) {
+            $profileErrors[] = 'Password baru minimal 6 karakter.';
+        } elseif ($pNewPassword !== $pConfirmPassword) {
+            $profileErrors[] = 'Konfirmasi password baru tidak cocok.';
+        } else {
+            $pwStmt = mysqli_prepare($conn, 'SELECT password FROM users WHERE id = ? LIMIT 1');
+            if (!$pwStmt) {
+                $profileErrors[] = 'Gagal memverifikasi password saat ini.';
+            } else {
+                mysqli_stmt_bind_param($pwStmt, 'i', $currentUserId);
+                mysqli_stmt_execute($pwStmt);
+                $pwRes = mysqli_stmt_get_result($pwStmt);
+                $pwRow = $pwRes ? mysqli_fetch_assoc($pwRes) : null;
+                mysqli_stmt_close($pwStmt);
+
+                if (!$pwRow || !password_verify($pCurrentPassword, $pwRow['password'])) {
+                    $profileErrors[] = 'Password saat ini tidak sesuai.';
+                }
+            }
+        }
+    }
+
+    if (empty($profileErrors)) {
+        if ($wantsPasswordChange) {
+            $pHashed = password_hash($pNewPassword, PASSWORD_DEFAULT);
+            $upStmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, password = ? WHERE id = ?');
+            if ($upStmt) {
+                mysqli_stmt_bind_param($upStmt, 'ssssi', $pName, $pUsername, $pEmail, $pHashed, $currentUserId);
+            }
+        } else {
+            $upStmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ? WHERE id = ?');
+            if ($upStmt) {
+                mysqli_stmt_bind_param($upStmt, 'sssi', $pName, $pUsername, $pEmail, $currentUserId);
+            }
+        }
+
+        if (!$upStmt) {
+            $profileErrors[] = 'Query pembaruan profil gagal disiapkan.';
+        } elseif (mysqli_stmt_execute($upStmt)) {
+            mysqli_stmt_close($upStmt);
+            $_SESSION['user_name'] = $pName;
+            $_SESSION['user_username'] = $pUsername;
+            $_SESSION['user_email'] = $pEmail;
+            if (!empty($_COOKIE['heritage_remember_user'])) {
+                $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+                setcookie('heritage_remember_user', $pEmail, [
+                    'expires' => time() + (7 * 24 * 60 * 60),
+                    'path' => '/',
+                    'secure' => $isHttps,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
+            }
+            set_flash('success', $wantsPasswordChange ? 'Profil dan password Anda berhasil diperbarui.' : 'Profil Anda berhasil diperbarui.');
+            header('Location: dashboard.php?tab=profil');
+            exit;
+        } else {
+            $errno = mysqli_errno($conn);
+            mysqli_stmt_close($upStmt);
+            $profileErrors[] = $errno === 1062
+                ? 'Username atau alamat email sudah digunakan akun lain.'
+                : 'Gagal memperbarui profil Anda. Silakan coba lagi.';
+        }
+    }
+}
+
+// =========================================================================
+// HANDLE CRUD ANGGOTA (KHUSUS ADMIN; ROLE LAIN HANYA BISA READ)
+// =========================================================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && (string)$_POST['action'] !== 'update_profile') {
+    $action = (string)$_POST['action'];
+    $activeTab = 'anggota';
+
+    if (!$isAdmin) {
+        set_flash('danger', 'Akses ditolak. Hanya akun Admin yang dapat menambah, mengubah, atau menghapus data anggota.');
+        header('Location: dashboard.php?tab=anggota');
+        exit;
+    }
+
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $memberErrors[] = 'Token keamanan tidak valid. Silakan muat ulang halaman.';
+    } elseif ($db_error || !$conn) {
+        $memberErrors[] = 'Koneksi database MySQL gagal. Pastikan MySQL berjalan di port ' . DB_PORT . '.';
+    } elseif ($action === 'create') {
+        $name = trim($_POST['name'] ?? '');
+        $username = trim($_POST['username'] ?? '');
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $role = trim($_POST['role'] ?? 'Pengunjung');
+        if (!in_array($role, $allowedRoles, true)) {
+            $role = 'Pengunjung';
+        }
+        $password = $_POST['password'] ?? '';
+        $memberForm = [
+            'id' => 0,
+            'name' => $name,
+            'username' => $username,
+            'email' => $email,
+            'role' => $role,
+        ];
+        $nameLen = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+
+        if ($nameLen < 2 || !preg_match('/^[a-zA-Z0-9_.-]{2,50}$/', $username) || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
+            $memberErrors[] = 'Lengkapi data dengan benar (nama min. 2 karakter, username 2–50 huruf/angka/_, email valid, password min. 6 karakter).';
+        } else {
+            $hashed = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, username, email, password, role) VALUES (?, ?, ?, ?, ?)');
+            if (!$stmt) {
+                $memberErrors[] = 'Query tambah anggota gagal disiapkan. Pastikan tabel users tersedia.';
+            } else {
+                mysqli_stmt_bind_param($stmt, 'sssss', $name, $username, $email, $hashed, $role);
+                if (mysqli_stmt_execute($stmt)) {
+                    mysqli_stmt_close($stmt);
+                    set_flash('success', "Anggota baru \"$username\" berhasil ditambahkan.");
+                    header('Location: dashboard.php?tab=anggota');
+                    exit;
+                } else {
+                    $errno = mysqli_errno($conn);
+                    mysqli_stmt_close($stmt);
+                    $memberErrors[] = $errno === 1062
+                        ? 'Username atau alamat email sudah terdaftar. Gunakan nilai lain.'
+                        : 'Gagal menambah anggota baru. Silakan coba lagi.';
+                }
+            }
+        }
+    } elseif ($action === 'update') {
+        $formMode = 'update';
+        $editId = (int)($_POST['id'] ?? 0);
+        $name = trim($_POST['name'] ?? '');
+        $username = trim($_POST['username'] ?? '');
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $role = trim($_POST['role'] ?? 'Pengunjung');
+        if (!in_array($role, $allowedRoles, true)) {
+            $role = 'Pengunjung';
+        }
+        $newPassword = $_POST['password'] ?? '';
+        $memberForm = [
+            'id' => $editId,
+            'name' => $name,
+            'username' => $username,
+            'email' => $email,
+            'role' => $role,
+        ];
+        $nameLen = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+
+        if ($editId <= 0) {
+            $memberErrors[] = 'ID anggota tidak valid.';
+        } elseif ($nameLen < 2 || !preg_match('/^[a-zA-Z0-9_.-]{2,50}$/', $username) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $memberErrors[] = 'Nama (min. 2 karakter), username (2–50 huruf/angka/_), dan format email harus valid.';
+        } elseif ($newPassword !== '' && strlen($newPassword) < 6) {
+            $memberErrors[] = 'Password baru minimal 6 karakter (atau kosongkan jika tidak diubah).';
+        } else {
+            if ($newPassword !== '') {
+                $hashed = password_hash($newPassword, PASSWORD_DEFAULT);
+                $stmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, role = ?, password = ? WHERE id = ?');
+                if ($stmt) {
+                    mysqli_stmt_bind_param($stmt, 'sssssi', $name, $username, $email, $role, $hashed, $editId);
+                }
+            } else {
+                $stmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, role = ? WHERE id = ?');
+                if ($stmt) {
+                    mysqli_stmt_bind_param($stmt, 'ssssi', $name, $username, $email, $role, $editId);
+                }
+            }
+
+            if (!$stmt) {
+                $memberErrors[] = 'Query pembaruan data gagal disiapkan.';
+            } elseif (mysqli_stmt_execute($stmt)) {
+                if ($editId === (int)$_SESSION['user_id']) {
+                    $_SESSION['user_name'] = $name;
+                    $_SESSION['user_username'] = $username;
+                    $_SESSION['user_email'] = $email;
+                    $_SESSION['user_role'] = $role;
+                    if (!empty($_COOKIE['heritage_remember_user'])) {
+                        $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+                        setcookie('heritage_remember_user', $email, [
+                            'expires' => time() + (7 * 24 * 60 * 60),
+                            'path' => '/',
+                            'secure' => $isHttps,
+                            'httponly' => true,
+                            'samesite' => 'Lax',
+                        ]);
+                    }
+                }
+                mysqli_stmt_close($stmt);
+                set_flash('success', "Data anggota \"$username\" berhasil diperbarui.");
+                header('Location: dashboard.php?tab=anggota');
+                exit;
+            } else {
+                $errno = mysqli_errno($conn);
+                mysqli_stmt_close($stmt);
+                $memberErrors[] = $errno === 1062
+                    ? 'Username atau alamat email sudah digunakan akun lain.'
+                    : 'Gagal memperbarui data anggota. Silakan coba lagi.';
+            }
+        }
+    } elseif ($action === 'delete') {
+        $deleteId = (int)($_POST['id'] ?? 0);
+        if ($deleteId === (int)$_SESSION['user_id']) {
+            set_flash('warning', 'Anda tidak dapat menghapus akun yang sedang aktif digunakan login.');
+        } elseif ($deleteId > 0) {
+            $stmt = mysqli_prepare($conn, 'DELETE FROM users WHERE id = ?');
+            if ($stmt) {
+                mysqli_stmt_bind_param($stmt, 'i', $deleteId);
+                if (mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) > 0) {
+                    set_flash('success', 'Data anggota berhasil dihapus.');
+                } else {
+                    set_flash('danger', 'Data anggota tidak ditemukan atau gagal dihapus.');
+                }
+                mysqli_stmt_close($stmt);
+            } else {
+                set_flash('danger', 'Query hapus anggota gagal disiapkan.');
+            }
+        }
+        header('Location: dashboard.php?tab=anggota');
+        exit;
+    }
+}
+
+// Fallback GET ?edit=ID agar link edit tanpa JS tetap bekerja (khusus Admin)
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['edit'])) {
+    if (!$isAdmin) {
+        set_flash('warning', 'Akses baca saja. Hanya akun Admin yang dapat mengubah data anggota.');
+        header('Location: dashboard.php?tab=anggota');
+        exit;
+    }
+    $editIdGet = (int)$_GET['edit'];
+    if ($editIdGet > 0 && $conn) {
+        $eStmt = mysqli_prepare($conn, 'SELECT id, name, username, email, role FROM users WHERE id = ? LIMIT 1');
+        if ($eStmt) {
+            mysqli_stmt_bind_param($eStmt, 'i', $editIdGet);
+            mysqli_stmt_execute($eStmt);
+            $eRes = mysqli_stmt_get_result($eStmt);
+            $foundUser = $eRes ? mysqli_fetch_assoc($eRes) : null;
+            mysqli_stmt_close($eStmt);
+            if ($foundUser) {
+                $activeTab = 'anggota';
+                $formMode = 'update';
+                $memberForm = [
+                    'id' => (int)$foundUser['id'],
+                    'name' => $foundUser['name'],
+                    'username' => $foundUser['username'],
+                    'email' => $foundUser['email'],
+                    'role' => $foundUser['role'],
+                ];
+            }
+        }
+    }
+}
+
+// Jika ada query pencarian/pagination/role pada GET, langsung aktifkan tab Anggota
+if (isset($_GET['q']) || isset($_GET['page']) || isset($_GET['role'])) {
+    $activeTab = 'anggota';
+}
+
 $totalUsers = 0;
 $roleCounts = [
     'Admin' => 0,
@@ -14,6 +354,29 @@ $roleCounts = [
     'Pengunjung' => 0,
 ];
 $recentUsers = [];
+
+// Direktori Anggota (READ + Search + Role Filter + Pagination)
+// Aturan visibilitas per role:
+// - Admin      : dapat melihat semua role (Admin, Kurator, Pengunjung) + CRUD penuh
+// - Kurator    : hanya dapat melihat role Pengunjung (baca saja)
+// - Pengunjung : tidak dapat melihat role lain / akun lain (hanya profil sendiri)
+$search = trim($_GET['q'] ?? '');
+$roleFilter = trim($_GET['role'] ?? '');
+if ($isAdmin) {
+    if (!in_array($roleFilter, $allowedRoles, true)) {
+        $roleFilter = '';
+    }
+} elseif ($isKurator) {
+    $roleFilter = 'Pengunjung';
+} else {
+    $search = '';
+    $roleFilter = 'Pengunjung';
+}
+$perPage = 6;
+$page = max(1, (int)($_GET['page'] ?? 1));
+$filteredTotal = 0;
+$totalPages = 1;
+$directoryUsers = [];
 
 if ($conn) {
     $res = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM users');
@@ -33,18 +396,132 @@ if ($conn) {
         }
     }
 
-    $resRecent = mysqli_query($conn, 'SELECT id, name, username, email, role, created_at FROM users ORDER BY id DESC LIMIT 5');
-    if ($resRecent) {
-        while ($u = mysqli_fetch_assoc($resRecent)) {
-            $recentUsers[] = $u;
+    // Recent users mengikuti aturan visibilitas role
+    if ($isAdmin) {
+        $resRecent = mysqli_query($conn, 'SELECT id, name, username, email, role, created_at FROM users ORDER BY id DESC LIMIT 5');
+        if ($resRecent) {
+            while ($u = mysqli_fetch_assoc($resRecent)) {
+                $recentUsers[] = $u;
+            }
+        }
+    } elseif ($isKurator) {
+        $rStmt = mysqli_prepare($conn, "SELECT id, name, username, email, role, created_at FROM users WHERE role = 'Pengunjung' ORDER BY id DESC LIMIT 5");
+        if ($rStmt) {
+            mysqli_stmt_execute($rStmt);
+            $rRes = mysqli_stmt_get_result($rStmt);
+            if ($rRes) {
+                while ($u = mysqli_fetch_assoc($rRes)) {
+                    $recentUsers[] = $u;
+                }
+            }
+            mysqli_stmt_close($rStmt);
+        }
+    } else {
+        $recentUsers = [];
+    }
+
+    // Build filtered directory query dengan scope role ketat di sisi server
+    $whereParts = [];
+    $bindTypes = '';
+    $bindValues = [];
+
+    if ($isKurator) {
+        $whereParts[] = "role = 'Pengunjung'";
+    } elseif ($isVisitor) {
+        $whereParts[] = 'id = ?';
+        $bindTypes .= 'i';
+        $bindValues[] = $currentUserId;
+    } elseif ($roleFilter !== '') {
+        $whereParts[] = 'role = ?';
+        $bindTypes .= 's';
+        $bindValues[] = $roleFilter;
+    }
+
+    if ($search !== '' && !$isVisitor) {
+        $escapedSearch = addcslashes($search, '%_\\');
+        $like = '%' . $escapedSearch . '%';
+        $whereParts[] = "(name LIKE ? ESCAPE '\\\\' OR username LIKE ? ESCAPE '\\\\' OR email LIKE ? ESCAPE '\\\\')";
+        $bindTypes .= 'sss';
+        $bindValues[] = $like;
+        $bindValues[] = $like;
+        $bindValues[] = $like;
+    }
+    $whereSql = empty($whereParts) ? '' : ' WHERE ' . implode(' AND ', $whereParts);
+
+    if ($whereSql === '') {
+        $filteredTotal = $totalUsers;
+    } else {
+        $cStmt = mysqli_prepare($conn, 'SELECT COUNT(*) FROM users' . $whereSql);
+        if ($cStmt) {
+            if ($bindTypes !== '') {
+                mysqli_stmt_bind_param($cStmt, $bindTypes, ...$bindValues);
+            }
+            mysqli_stmt_execute($cStmt);
+            mysqli_stmt_bind_result($cStmt, $filteredTotal);
+            mysqli_stmt_fetch($cStmt);
+            mysqli_stmt_close($cStmt);
+            $filteredTotal = (int)$filteredTotal;
         }
     }
+
+    $totalPages = max(1, (int)ceil($filteredTotal / $perPage));
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+    $offset = ($page - 1) * $perPage;
+
+    $listSql = 'SELECT id, name, username, email, role, created_at FROM users' . $whereSql . ' ORDER BY id DESC LIMIT ? OFFSET ?';
+    $lStmt = mysqli_prepare($conn, $listSql);
+    if ($lStmt) {
+        $listTypes = $bindTypes . 'ii';
+        $listParams = array_merge($bindValues, [$perPage, $offset]);
+        mysqli_stmt_bind_param($lStmt, $listTypes, ...$listParams);
+        mysqli_stmt_execute($lStmt);
+        $lRes = mysqli_stmt_get_result($lStmt);
+        if ($lRes) {
+            while ($uRow = mysqli_fetch_assoc($lRes)) {
+                $directoryUsers[] = $uRow;
+            }
+        }
+        mysqli_stmt_close($lStmt);
+    }
 }
+
+$buildMemberUrl = static function (array $overrides = []) use ($search, $roleFilter, $page): string {
+    $params = [
+        'tab' => 'anggota',
+    ];
+    $qVal = array_key_exists('q', $overrides) ? $overrides['q'] : $search;
+    $rVal = array_key_exists('role', $overrides) ? $overrides['role'] : $roleFilter;
+    $pVal = array_key_exists('page', $overrides) ? $overrides['page'] : $page;
+    if ($qVal !== '' && $qVal !== null) {
+        $params['q'] = $qVal;
+    }
+    if ($rVal !== '' && $rVal !== null) {
+        $params['role'] = $rVal;
+    }
+    if ((int)$pVal > 1) {
+        $params['page'] = (int)$pVal;
+    }
+    return 'dashboard.php?' . http_build_query($params);
+};
+
+$getInitials = static function (string $name): string {
+    $parts = preg_split('/\s+/', trim($name)) ?: [];
+    $initials = '';
+    foreach ($parts as $part) {
+        if ($part === '') continue;
+        $initials .= function_exists('mb_substr') ? mb_substr($part, 0, 1, 'UTF-8') : substr($part, 0, 1);
+        if (strlen($initials) >= 2) break;
+    }
+    return strtoupper($initials ?: 'P');
+};
 
 $managerCount = ($roleCounts['Admin'] ?? 0) + ($roleCounts['Kurator'] ?? 0);
 $visitorCount = $roleCounts['Pengunjung'] ?? 0;
 $dbOnline = $conn ? true : false;
 $portLabel = defined('DB_PORT') ? (string)DB_PORT : '3306';
+$csrf = get_csrf_token();
 
 $pad2 = static fn(int $n): string => $n < 10 ? '0' . $n : (string)$n;
 
@@ -73,16 +550,16 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
 ?>
 
 <?php if ($flash): ?>
-    <div class="alert alert-<?= e($flash['type']) ?> mb-4"><?= e($flash['message']) ?></div>
+    <div class="sm-flash sm-flash--<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></div>
 <?php endif; ?>
 
-<section id="sm-board" class="sm-board" aria-label="Dashboard Pekalongan Heritage">
+<section id="sm-board" class="sm-board" data-initial-tab="<?= e($activeTab) ?>" aria-label="Dashboard Pekalongan Heritage">
     <!-- HEADER -->
     <header class="sm-header">
         <div class="sm-header-main">
             <div>
                 <div class="sm-brand-row">
-                    <span class="sm-brand-mark" aria-hidden="true">P</span>
+                    <img class="sm-brand-logo" src="../assets/images/logo-pekalongan.png" alt="Logo Pekalongan Heritage" width="30" height="30">
                     <span class="sm-brand-name">Pekalongan Heritage · Portal</span>
                 </div>
                 <h1 class="sm-title">Sugeng rawuh, <?= e($userNameFirst) ?>.</h1>
@@ -94,9 +571,15 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
         </div>
 
         <div class="sm-header-actions">
-            <a href="users_crud.php" class="sm-circle-action" aria-label="Tambah atau kelola anggota" title="Kelola Anggota">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            </a>
+            <?php if ($isAdmin): ?>
+                <button type="button" class="sm-circle-action" data-switch-tab="anggota" data-focus-form="true" aria-label="Tambah atau kelola anggota" title="Kelola Anggota">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+            <?php else: ?>
+                <button type="button" class="sm-circle-action" data-switch-tab="anggota" aria-label="Lihat direktori anggota" title="Lihat Anggota">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                </button>
+            <?php endif; ?>
             <button type="button" id="sm-sync-btn" class="sm-circle-action" aria-label="Muat ulang data" title="Muat ulang data DB">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 010 8.49m-8.48-.01a6 6 0 010-8.49m11.31-2.82a10 10 0 010 14.14m-14.14 0a10 10 0 010-14.14"/></svg>
             </button>
@@ -105,15 +588,17 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
 
     <!-- VIEW TABS -->
     <div class="sm-tabs" role="tablist" aria-label="Tampilan Dashboard">
-        <button type="button" class="sm-tab" role="tab" id="tab-overview" data-view="overview" aria-controls="sm-panel-overview" aria-selected="true" tabindex="0">Ringkasan</button>
-        <button type="button" class="sm-tab" role="tab" id="tab-arsip" data-view="arsip" aria-controls="sm-panel-arsip" aria-selected="false" tabindex="-1">Arsip &amp; Peran</button>
-        <button type="button" class="sm-tab" role="tab" id="tab-kunjungan" data-view="kunjungan" aria-controls="sm-panel-kunjungan" aria-selected="false" tabindex="-1">Kunjungan</button>
+        <button type="button" class="sm-tab" role="tab" id="tab-overview" data-view="overview" aria-controls="sm-panel-overview" aria-selected="<?= $activeTab === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $activeTab === 'overview' ? '0' : '-1' ?>">Ringkasan</button>
+        <button type="button" class="sm-tab" role="tab" id="tab-arsip" data-view="arsip" aria-controls="sm-panel-arsip" aria-selected="<?= $activeTab === 'arsip' ? 'true' : 'false' ?>" tabindex="<?= $activeTab === 'arsip' ? '0' : '-1' ?>">Arsip &amp; Peran</button>
+        <button type="button" class="sm-tab" role="tab" id="tab-kunjungan" data-view="kunjungan" aria-controls="sm-panel-kunjungan" aria-selected="<?= $activeTab === 'kunjungan' ? 'true' : 'false' ?>" tabindex="<?= $activeTab === 'kunjungan' ? '0' : '-1' ?>">Kunjungan</button>
+        <button type="button" class="sm-tab" role="tab" id="tab-anggota" data-view="anggota" aria-controls="sm-panel-anggota" aria-selected="<?= $activeTab === 'anggota' ? 'true' : 'false' ?>" tabindex="<?= $activeTab === 'anggota' ? '0' : '-1' ?>">Anggota</button>
+        <button type="button" class="sm-tab" role="tab" id="tab-profil" data-view="profil" aria-controls="sm-panel-profil" aria-selected="<?= $activeTab === 'profil' ? 'true' : 'false' ?>" tabindex="<?= $activeTab === 'profil' ? '0' : '-1' ?>">Profil Saya</button>
     </div>
 
     <!-- =====================================================================
          VIEW 1: RINGKASAN
          ===================================================================== -->
-    <div id="sm-panel-overview" class="sm-view-panel is-active" role="tabpanel" aria-labelledby="tab-overview">
+    <div id="sm-panel-overview" class="sm-view-panel<?= $activeTab === 'overview' ? ' is-active' : '' ?>" role="tabpanel" aria-labelledby="tab-overview">
         <!-- Strip: Profil member + 4 metrik dot-matrix -->
         <article class="sm-card sm-card--strip sm-span-12" style="--sm-delay: 40ms;">
             <div class="sm-strip-grid">
@@ -123,7 +608,7 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
                             <div class="sm-cell-label">Anggota Aktif</div>
                             <div class="sm-member-name"><?= e($_SESSION['user_name']) ?></div>
                         </div>
-                        <a href="users_crud.php" class="sm-round-icon" aria-label="Kelola anggota"><?= $arrowSvg ?></a>
+                        <a href="dashboard.php?tab=profil" data-switch-tab="profil" class="sm-round-icon" aria-label="Buka profil saya" title="Profil Saya"><?= $arrowSvg ?></a>
                     </div>
                     <div class="sm-pill-row">
                         <span class="sm-pill"><?= e($_SESSION['user_role']) ?></span>
@@ -258,11 +743,21 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
                 <div class="sm-card-inner">
                     <div class="sm-head">
                         <div style="font-family: 'Hanken Grotesk', sans-serif; font-size: 17px; font-weight: 500; line-height: 1.2;">
-                            Kelola data<br>anggota
+                            <?php if ($isAdmin): ?>
+                                Kelola data<br>anggota
+                            <?php else: ?>
+                                Lihat data<br>anggota
+                            <?php endif; ?>
                         </div>
-                        <a href="users_crud.php" class="sm-round-icon" style="width: 32px; height: 32px; background: #FFFFFF;" aria-label="Buka CRUD anggota">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                        </a>
+                        <?php if ($isAdmin): ?>
+                            <a href="dashboard.php?tab=anggota" data-switch-tab="anggota" data-focus-form="true" class="sm-round-icon" style="width: 32px; height: 32px; background: #FFFFFF;" aria-label="Buka CRUD anggota">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                            </a>
+                        <?php else: ?>
+                            <a href="dashboard.php?tab=anggota" data-switch-tab="anggota" class="sm-round-icon" style="width: 32px; height: 32px; background: #FFFFFF;" aria-label="Lihat direktori anggota">
+                                <?= $arrowSvg ?>
+                            </a>
+                        <?php endif; ?>
                     </div>
                     <div class="sm-doc-stack" aria-hidden="true">
                         <span class="sm-doc-sheet" style="transform: translateY(-7px) rotate(-3deg);"></span>
@@ -391,7 +886,7 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
     <!-- =====================================================================
          VIEW 2: ARSIP & PERAN
          ===================================================================== -->
-    <div id="sm-panel-arsip" class="sm-view-panel" role="tabpanel" aria-labelledby="tab-arsip">
+    <div id="sm-panel-arsip" class="sm-view-panel<?= $activeTab === 'arsip' ? ' is-active' : '' ?>" role="tabpanel" aria-labelledby="tab-arsip">
         <article class="sm-card sm-card--dark sm-card--hero sm-span-7" style="background: var(--sm-mesh-mist); --sm-delay: 40ms;">
             <img class="sm-card-img" src="../assets/images/museum-batik.jpg" alt="" aria-hidden="true">
             <span class="sm-card-scrim" style="background: linear-gradient(155deg, rgba(18, 24, 32, 0.78) 0%, rgba(18, 24, 32, 0.46) 48%, rgba(18, 24, 32, 0.78) 100%);" aria-hidden="true"></span>
@@ -431,7 +926,7 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
                         <div class="sm-card-title">Tren kunjungan tahunan</div>
                         <p class="sm-card-sub">Kenaikan stabil pengunjung museum dan kampung batik.</p>
                     </div>
-                    <a href="users_crud.php" class="sm-round-icon" aria-label="Buka manajemen pengguna"><?= $arrowSvg ?></a>
+                    <a href="dashboard.php?tab=anggota" data-switch-tab="anggota" class="sm-round-icon" aria-label="Buka manajemen pengguna"><?= $arrowSvg ?></a>
                 </div>
 
                 <div style="margin-top: auto;">
@@ -461,7 +956,7 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
                         <div class="sm-card-title">Sebaran peran &amp; kelengkapan arsip</div>
                         <p class="sm-card-sub">Titik menunjukkan posisi data saat ini dibandingkan rentang ideal pengelolaan.</p>
                     </div>
-                    <a href="users_crud.php" class="sm-round-icon" aria-label="Buka CRUD Users"><?= $arrowSvg ?></a>
+                    <a href="dashboard.php?tab=anggota" data-switch-tab="anggota" class="sm-round-icon" aria-label="Buka CRUD Users"><?= $arrowSvg ?></a>
                 </div>
 
                 <div class="sm-range-grid">
@@ -540,10 +1035,19 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
 
                 <div class="sm-member-list">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <strong style="font-size: 13px;">Pendaftar terbaru</strong>
-                        <a href="users_crud.php" class="text-decoration-none small fw-semibold" style="color: var(--sm-indigo);">Lihat semua &rarr;</a>
+                        <strong style="font-size: 13px;"><?= $isVisitor ? 'Akun Anda' : ($isKurator ? 'Pengunjung terbaru' : 'Pendaftar terbaru') ?></strong>
+                        <a href="dashboard.php?tab=anggota" data-switch-tab="anggota" class="text-decoration-none small fw-semibold" style="color: var(--sm-indigo);">Lihat semua &rarr;</a>
                     </div>
-                    <?php if (empty($recentUsers)): ?>
+                    <?php if ($isVisitor): ?>
+                        <div class="sm-member-item">
+                            <div>
+                                <strong><?= e($_SESSION['user_name']) ?></strong>
+                                <span class="text-muted ms-1 small"><?= e($_SESSION['user_email'] ?? '') ?></span>
+                            </div>
+                            <span class="sm-pill"><?= e($currentUserRole) ?></span>
+                        </div>
+                        <p class="small text-muted mt-2 mb-0">Daftar peran dan anggota lainnya disembunyikan untuk privasi akun.</p>
+                    <?php elseif (empty($recentUsers)): ?>
                         <p class="small text-muted mb-0">Belum ada data anggota yang dapat ditampilkan.</p>
                     <?php else: ?>
                         <?php foreach ($recentUsers as $u): ?>
@@ -554,7 +1058,18 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="sm-pill"><?= e($u['role']) ?></span>
-                                    <a href="user_edit.php?id=<?= (int)$u['id'] ?>" class="text-decoration-none small fw-semibold" style="color: var(--sm-sogan);">Edit</a>
+                                    <?php if ($isAdmin): ?>
+                                        <a
+                                            href="dashboard.php?tab=anggota&amp;edit=<?= (int)$u['id'] ?>"
+                                            class="text-decoration-none small fw-semibold sm-edit-member-btn"
+                                            style="color: var(--sm-sogan);"
+                                            data-id="<?= (int)$u['id'] ?>"
+                                            data-name="<?= e($u['name']) ?>"
+                                            data-username="<?= e($u['username']) ?>"
+                                            data-email="<?= e($u['email']) ?>"
+                                            data-role="<?= e($u['role']) ?>"
+                                        >Edit</a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -567,7 +1082,7 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
     <!-- =====================================================================
          VIEW 3: KUNJUNGAN
          ===================================================================== -->
-    <div id="sm-panel-kunjungan" class="sm-view-panel" role="tabpanel" aria-labelledby="tab-kunjungan">
+    <div id="sm-panel-kunjungan" class="sm-view-panel<?= $activeTab === 'kunjungan' ? ' is-active' : '' ?>" role="tabpanel" aria-labelledby="tab-kunjungan">
         <article class="sm-card sm-card--dark sm-card--hero sm-span-7" style="background: var(--sm-mesh-indigo); --sm-delay: 40ms;">
             <img class="sm-card-img" src="../assets/images/pantai-pasir-kencana.jpg" alt="" aria-hidden="true">
             <span class="sm-card-scrim" style="background: linear-gradient(155deg, rgba(16, 22, 32, 0.8) 0%, rgba(16, 22, 32, 0.42) 48%, rgba(16, 22, 32, 0.78) 100%);" aria-hidden="true"></span>
@@ -700,9 +1215,433 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
                     </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 10px;">
                         <a href="../daftar-kontak.html" class="sm-cta-btn">Buat Reservasi <?= $arrowSvg ?></a>
-                        <a href="users_crud.php" class="sm-cta-btn sm-cta-btn--ghost">Kelola Anggota <?= $arrowSvg ?></a>
+                        <a href="dashboard.php?tab=anggota" data-switch-tab="anggota" class="sm-cta-btn sm-cta-btn--ghost"><?= $isAdmin ? 'Kelola Anggota' : 'Lihat Anggota' ?> <?= $arrowSvg ?></a>
                     </div>
                 </div>
+            </div>
+        </article>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 4: ANGGOTA (CRUD TERINTEGRASI DI DASHBOARD)
+         ===================================================================== -->
+    <div id="sm-panel-anggota" class="sm-view-panel<?= $activeTab === 'anggota' ? ' is-active' : '' ?>" role="tabpanel" aria-labelledby="tab-anggota">
+        <!-- Strip KPI Anggota (disesuaikan dengan cakupan visibilitas role) -->
+        <article class="sm-card sm-card--strip sm-span-12" style="--sm-delay: 40ms;">
+            <?php if ($isAdmin): ?>
+                <div class="sm-members-strip">
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Total Member</span>
+                            <span class="sm-state-dot" style="background: #D8B362;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <span data-dot-value="<?= e($pad2($totalUsers)) ?>" data-dot-size="sm" data-dot-delay="180"></span>
+                            <span class="sm-cell-note">terdaftar</span>
+                        </div>
+                    </div>
+
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Admin</span>
+                            <span class="sm-state-dot" style="background: #1F3347;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <span data-dot-value="<?= e($pad2((int)($roleCounts['Admin'] ?? 0))) ?>" data-dot-size="sm" data-dot-delay="240"></span>
+                            <span class="sm-cell-note">pengelola</span>
+                        </div>
+                    </div>
+
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Kurator</span>
+                            <span class="sm-state-dot" style="background: #7C4221;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <span data-dot-value="<?= e($pad2((int)($roleCounts['Kurator'] ?? 0))) ?>" data-dot-size="sm" data-dot-delay="300"></span>
+                            <span class="sm-cell-note">arsip</span>
+                        </div>
+                    </div>
+
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Pengunjung</span>
+                            <span class="sm-state-dot" style="background: #B84A32;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <span data-dot-value="<?= e($pad2($visitorCount)) ?>" data-dot-size="sm" data-dot-delay="360"></span>
+                            <span class="sm-cell-note">anggota</span>
+                        </div>
+                    </div>
+                </div>
+            <?php elseif ($isKurator): ?>
+                <div class="sm-members-strip sm-members-strip--compact">
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Pengunjung</span>
+                            <span class="sm-state-dot" style="background: #B84A32;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <span data-dot-value="<?= e($pad2($visitorCount)) ?>" data-dot-size="sm" data-dot-delay="180"></span>
+                            <span class="sm-cell-note">terdaftar</span>
+                        </div>
+                    </div>
+
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Hak Akses</span>
+                            <span class="sm-state-dot" style="background: #7C4221;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <strong style="font-family: 'Hanken Grotesk', sans-serif; font-size: 20px; font-weight: 500; letter-spacing: -0.02em;">Baca Saja</strong>
+                            <span class="sm-cell-note">Kurator</span>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="sm-members-strip sm-members-strip--compact">
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Akun Anda</span>
+                            <span class="sm-state-dot" style="background: #D8B362;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <strong style="font-family: 'Hanken Grotesk', sans-serif; font-size: 20px; font-weight: 500; letter-spacing: -0.02em;"><?= e($_SESSION['user_username']) ?></strong>
+                            <span class="sm-cell-note"><?= e($currentUserRole) ?></span>
+                        </div>
+                    </div>
+
+                    <div class="sm-cell">
+                        <div class="sm-cell-top">
+                            <span class="sm-cell-label">Visibilitas</span>
+                            <span class="sm-state-dot" style="background: #1F3347;" aria-hidden="true"></span>
+                        </div>
+                        <div class="sm-cell-bottom">
+                            <strong style="font-family: 'Hanken Grotesk', sans-serif; font-size: 20px; font-weight: 500; letter-spacing: -0.02em;">Pribadi</strong>
+                            <span class="sm-cell-note">Baca Saja</span>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </article>
+
+        <?php if ($isAdmin): ?>
+        <!-- Form Card: Create & Edit Anggota (khusus Admin) -->
+        <article class="sm-card sm-crud-card sm-crud-card--form sm-span-4<?= $formMode === 'update' ? ' is-editing' : '' ?>" id="sm-member-form-card" style="--sm-delay: 100ms;">
+            <div class="sm-card-inner">
+                <div class="sm-head">
+                    <div class="sm-head-copy">
+                        <div class="sm-kicker" id="sm-form-kicker"><?= $formMode === 'update' ? 'Perbarui Data' : 'Tambah Baru' ?></div>
+                        <div class="sm-card-title" id="sm-form-title"><?= $formMode === 'update' ? 'Edit data anggota' : 'Tambah anggota baru' ?></div>
+                    </div>
+                    <span class="sm-edit-pill" id="sm-edit-badge"<?= $formMode === 'update' ? '' : ' hidden' ?>>#<?= (int)$memberForm['id'] ?></span>
+                </div>
+
+                <?php if (!empty($memberErrors)): ?>
+                    <ul class="sm-form-errors">
+                        <?php foreach ($memberErrors as $err): ?>
+                            <li><?= e($err) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <form method="POST" action="dashboard.php?tab=anggota" class="sm-member-form" id="sm-member-form">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" id="sm-field-action" value="<?= $formMode === 'update' ? 'update' : 'create' ?>">
+                    <input type="hidden" name="id" id="sm-field-id" value="<?= (int)$memberForm['id'] ?>">
+
+                    <div class="sm-field">
+                        <label for="sm-field-name">Nama Lengkap</label>
+                        <input type="text" id="sm-field-name" name="name" class="sm-input" value="<?= e($memberForm['name']) ?>" placeholder="Contoh: Dewi Kartika" required>
+                    </div>
+
+                    <div class="sm-field">
+                        <label for="sm-field-username">Username</label>
+                        <input type="text" id="sm-field-username" name="username" class="sm-input" value="<?= e($memberForm['username']) ?>" placeholder="dewi_kartika" pattern="[a-zA-Z0-9_.\-]{2,50}" required>
+                    </div>
+
+                    <div class="sm-field">
+                        <label for="sm-field-email">Alamat Email</label>
+                        <input type="email" id="sm-field-email" name="email" class="sm-input" value="<?= e($memberForm['email']) ?>" placeholder="dewi@pekalongan.id" required>
+                    </div>
+
+                    <div class="sm-field">
+                        <label for="sm-field-role">Peran</label>
+                        <select id="sm-field-role" name="role" class="sm-select">
+                            <option value="Pengunjung" <?= $memberForm['role'] === 'Pengunjung' ? 'selected' : '' ?>>Pengunjung</option>
+                            <option value="Kurator" <?= $memberForm['role'] === 'Kurator' ? 'selected' : '' ?>>Kurator</option>
+                            <option value="Admin" <?= $memberForm['role'] === 'Admin' ? 'selected' : '' ?>>Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="sm-field">
+                        <label for="sm-field-password" id="sm-password-label"><?= $formMode === 'update' ? 'Password Baru (Opsional)' : 'Password' ?></label>
+                        <input type="password" id="sm-field-password" name="password" class="sm-input" placeholder="<?= $formMode === 'update' ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter' ?>" <?= $formMode === 'update' ? '' : 'required' ?>>
+                        <span class="sm-field-hint" id="sm-password-hint"<?= $formMode === 'update' ? '' : ' hidden' ?>>Minimal 6 karakter bila ingin mengganti password.</span>
+                    </div>
+
+                    <div class="sm-form-actions">
+                        <button type="submit" class="sm-btn sm-btn--primary" id="sm-form-submit"><?= $formMode === 'update' ? 'Simpan Perubahan' : 'Simpan Anggota' ?></button>
+                        <button type="button" class="sm-btn sm-btn--soft" id="sm-cancel-edit-btn"<?= $formMode === 'update' ? '' : ' hidden' ?>>Batal</button>
+                    </div>
+                </form>
+            </div>
+        </article>
+        <?php endif; ?>
+
+        <!-- Directory Card: Read + Search + Filter (+ Edit/Delete khusus Admin) -->
+        <article class="sm-card sm-crud-card <?= $isAdmin ? 'sm-span-8' : 'sm-span-12' ?>" style="--sm-delay: 160ms;">
+            <div class="sm-card-inner">
+                <div class="sm-head">
+                    <div class="sm-head-copy">
+                        <div class="sm-kicker"><?= $isVisitor ? 'Profil Saya' : 'Direktori Anggota' ?></div>
+                        <div class="sm-card-title"><?= $isVisitor ? 'Informasi akun Anda' : ($isKurator ? 'Daftar pengunjung terdaftar' : 'Daftar akun terdaftar') ?></div>
+                        <?php if ($isKurator): ?>
+                            <p class="sm-card-sub">Peran Kurator hanya dapat melihat akun Pengunjung dalam mode baca saja.</p>
+                        <?php elseif ($isVisitor): ?>
+                            <p class="sm-card-sub">Peran Pengunjung hanya dapat melihat profil akun sendiri.</p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="sm-head-pills">
+                        <?php if (!$isAdmin): ?>
+                            <span class="sm-readonly-pill">Mode Baca Saja</span>
+                        <?php endif; ?>
+                        <?php if ($isVisitor): ?>
+                            <a href="dashboard.php?tab=profil" data-switch-tab="profil" class="sm-btn sm-btn--soft sm-btn--sm">Edit Profil</a>
+                        <?php endif; ?>
+                        <span class="sm-pill"><?= $filteredTotal ?> akun</span>
+                    </div>
+                </div>
+
+                <?php if ($db_error): ?>
+                    <div class="sm-flash sm-flash--danger" style="margin: 14px 0 0 0;">
+                        Koneksi MySQL gagal: <?= e($db_error) ?>. Pastikan MySQL berjalan di port <?= e($portLabel) ?>.
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!$isVisitor): ?>
+                <div class="sm-dir-toolbar">
+                    <form method="GET" action="dashboard.php" class="sm-search-form">
+                        <input type="hidden" name="tab" value="anggota">
+                        <?php if ($isAdmin && $roleFilter !== ''): ?>
+                            <input type="hidden" name="role" value="<?= e($roleFilter) ?>">
+                        <?php endif; ?>
+                        <input type="text" name="q" class="sm-search-input" value="<?= e($search) ?>" placeholder="Cari nama, username, email...">
+                        <button type="submit" class="sm-btn sm-btn--soft sm-btn--sm">Cari</button>
+                        <?php if ($search !== '' || ($isAdmin && $roleFilter !== '')): ?>
+                            <a href="dashboard.php?tab=anggota" class="sm-btn sm-btn--soft sm-btn--sm">Reset</a>
+                        <?php endif; ?>
+                    </form>
+
+                    <?php if ($isAdmin): ?>
+                    <div class="sm-role-filters" role="group" aria-label="Filter peran">
+                        <a href="<?= e($buildMemberUrl(['role' => '', 'page' => 1])) ?>" class="sm-role-chip<?= $roleFilter === '' ? ' is-active' : '' ?>">Semua</a>
+                        <a href="<?= e($buildMemberUrl(['role' => 'Admin', 'page' => 1])) ?>" class="sm-role-chip<?= $roleFilter === 'Admin' ? ' is-active' : '' ?>">Admin</a>
+                        <a href="<?= e($buildMemberUrl(['role' => 'Kurator', 'page' => 1])) ?>" class="sm-role-chip<?= $roleFilter === 'Kurator' ? ' is-active' : '' ?>">Kurator</a>
+                        <a href="<?= e($buildMemberUrl(['role' => 'Pengunjung', 'page' => 1])) ?>" class="sm-role-chip<?= $roleFilter === 'Pengunjung' ? ' is-active' : '' ?>">Pengunjung</a>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+
+                <div class="sm-dir-list">
+                    <?php if (empty($directoryUsers)): ?>
+                        <div class="sm-dir-empty">Tidak ada anggota yang cocok dengan pencarian atau filter saat ini.</div>
+                    <?php else: ?>
+                        <?php foreach ($directoryUsers as $u): ?>
+                            <?php
+                            $roleSlug = strtolower($u['role'] ?? 'pengunjung');
+                            if (!in_array($roleSlug, ['admin', 'kurator', 'pengunjung'], true)) {
+                                $roleSlug = 'pengunjung';
+                            }
+                            $isSelf = ((int)$u['id'] === (int)$_SESSION['user_id']);
+                            $isEditingThis = ($formMode === 'update' && (int)$memberForm['id'] === (int)$u['id']);
+                            $createdLabel = !empty($u['created_at']) ? date('d M Y', strtotime($u['created_at'])) : '—';
+                            ?>
+                            <div class="sm-dir-row<?= $isEditingThis ? ' is-active-edit' : '' ?>" data-member-row="<?= (int)$u['id'] ?>">
+                                <div class="sm-dir-main">
+                                    <span class="sm-avatar sm-avatar--<?= e($roleSlug) ?>" aria-hidden="true"><?= e($getInitials($u['name'])) ?></span>
+                                    <div class="sm-dir-info">
+                                        <div class="sm-dir-name">
+                                            <span><?= e($u['name']) ?></span>
+                                            <span class="sm-dir-user">@<?= e($u['username']) ?></span>
+                                            <?php if ($isSelf): ?>
+                                                <span class="sm-pill" style="font-size: 10.5px; padding: 2px 8px;">Anda</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="sm-dir-meta"><?= e($u['email']) ?> · <?= e($createdLabel) ?></div>
+                                    </div>
+                                </div>
+                                <div class="sm-dir-side">
+                                    <span class="sm-role-pill sm-role-pill--<?= e($roleSlug) ?>"><?= e($u['role']) ?></span>
+                                    <?php if ($isAdmin): ?>
+                                        <button
+                                            type="button"
+                                            class="sm-btn sm-btn--soft sm-btn--sm sm-edit-member-btn"
+                                            data-id="<?= (int)$u['id'] ?>"
+                                            data-name="<?= e($u['name']) ?>"
+                                            data-username="<?= e($u['username']) ?>"
+                                            data-email="<?= e($u['email']) ?>"
+                                            data-role="<?= e($u['role']) ?>"
+                                        >Edit</button>
+                                        <?php if (!$isSelf): ?>
+                                            <form method="POST" action="dashboard.php?tab=anggota" class="d-inline sm-delete-form" data-username="<?= e($u['username']) ?>">
+                                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                                <input type="hidden" name="action" value="delete">
+                                                <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+                                                <button type="submit" class="sm-btn sm-btn--danger sm-btn--sm">Hapus</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($totalPages > 1): ?>
+                    <div class="sm-pagination">
+                        <span>Halaman <?= $page ?> / <?= $totalPages ?></span>
+                        <nav class="sm-page-pills" aria-label="Pagination Anggota">
+                            <a href="<?= e($buildMemberUrl(['page' => max(1, $page - 1)])) ?>" class="sm-page-link<?= $page <= 1 ? ' is-disabled' : '' ?>" aria-label="Halaman sebelumnya">&larr;</a>
+                            <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+                                <a href="<?= e($buildMemberUrl(['page' => $p])) ?>" class="sm-page-link<?= $p === $page ? ' is-active' : '' ?>"><?= $p ?></a>
+                            <?php endfor; ?>
+                            <a href="<?= e($buildMemberUrl(['page' => min($totalPages, $page + 1)])) ?>" class="sm-page-link<?= $page >= $totalPages ? ' is-disabled' : '' ?>" aria-label="Halaman berikutnya">&rarr;</a>
+                        </nav>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </article>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 5: PROFIL SAYA (KELOLA AKUN PRIBADI UNTUK SEMUA ROLE)
+         ===================================================================== -->
+    <?php
+    $profileMesh = $isAdmin ? 'var(--sm-mesh-indigo)' : ($isKurator ? 'var(--sm-mesh-sogan)' : 'var(--sm-mesh-clay)');
+    $profileScopeNote = $isAdmin
+        ? 'Akses penuh: dapat mengelola seluruh akun dan peran anggota.'
+        : ($isKurator
+            ? 'Akses Kurator: dapat melihat daftar Pengunjung dalam mode baca saja.'
+            : 'Akses Pengunjung: hanya dapat melihat dan mengelola profil akun sendiri.');
+    $joinedLabel = $currentUserCreatedAt ? date('d M Y', strtotime($currentUserCreatedAt)) : '—';
+    $profileRoleSlug = strtolower($currentUserRole);
+    if (!in_array($profileRoleSlug, ['admin', 'kurator', 'pengunjung'], true)) {
+        $profileRoleSlug = 'pengunjung';
+    }
+    ?>
+    <div id="sm-panel-profil" class="sm-view-panel<?= $activeTab === 'profil' ? ' is-active' : '' ?>" role="tabpanel" aria-labelledby="tab-profil">
+        <!-- Kartu Identitas Akun -->
+        <article class="sm-card sm-card--dark sm-span-5" style="background: <?= $profileMesh ?>; --sm-delay: 60ms;">
+            <span class="sm-card-grain" aria-hidden="true"></span>
+            <div class="sm-card-inner">
+                <div class="sm-head">
+                    <div class="sm-head-copy">
+                        <div class="sm-kicker">Profil Saya</div>
+                        <div class="sm-card-title">Identitas akun aktif</div>
+                    </div>
+                    <span class="sm-status-chip"><span class="sm-status-dot" aria-hidden="true"></span><?= e($currentUserRole) ?></span>
+                </div>
+
+                <div class="sm-profile-hero">
+                    <span class="sm-profile-avatar" aria-hidden="true"><?= e($getInitials((string)($_SESSION['user_name'] ?? 'P'))) ?></span>
+                    <div>
+                        <div class="sm-profile-name"><?= e($_SESSION['user_name'] ?? '') ?></div>
+                        <div class="sm-profile-handle">@<?= e($_SESSION['user_username'] ?? '') ?></div>
+                    </div>
+                </div>
+
+                <div class="sm-profile-meta">
+                    <div class="sm-profile-meta-row">
+                        <span>Email</span>
+                        <strong><?= e($_SESSION['user_email'] ?? '—') ?></strong>
+                    </div>
+                    <div class="sm-profile-meta-row">
+                        <span>ID Akun</span>
+                        <strong>#<?= (int)$currentUserId ?></strong>
+                    </div>
+                    <div class="sm-profile-meta-row">
+                        <span>Bergabung sejak</span>
+                        <strong><?= e($joinedLabel) ?></strong>
+                    </div>
+                    <div class="sm-profile-meta-row">
+                        <span>Akses Peran</span>
+                        <strong><?= e($currentUserRole) ?></strong>
+                    </div>
+                </div>
+
+                <p class="sm-card-sub" style="margin-top: auto; padding-top: 18px; max-width: 40ch;">
+                    <?= e($profileScopeNote) ?>
+                </p>
+            </div>
+        </article>
+
+        <!-- Kartu Form Kelola Profil Sendiri -->
+        <article class="sm-card sm-crud-card sm-crud-card--form sm-span-7" style="--sm-delay: 120ms;">
+            <div class="sm-card-inner">
+                <div class="sm-head">
+                    <div class="sm-head-copy">
+                        <div class="sm-kicker">Pengaturan Akun</div>
+                        <div class="sm-card-title">Kelola akun Anda</div>
+                        <p class="sm-card-sub">Perbarui nama, username, email, atau password akun Anda. Peran tidak dapat diubah sendiri.</p>
+                    </div>
+                </div>
+
+                <?php if (!empty($profileErrors)): ?>
+                    <ul class="sm-form-errors">
+                        <?php foreach ($profileErrors as $err): ?>
+                            <li><?= e($err) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <form method="POST" action="dashboard.php?tab=profil" class="sm-member-form">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="update_profile">
+
+                    <div class="sm-profile-grid">
+                        <div class="sm-field">
+                            <label for="pf-name">Nama Lengkap</label>
+                            <input type="text" id="pf-name" name="name" class="sm-input" value="<?= e($profileForm['name']) ?>" required>
+                        </div>
+
+                        <div class="sm-field">
+                            <label for="pf-username">Username</label>
+                            <input type="text" id="pf-username" name="username" class="sm-input" value="<?= e($profileForm['username']) ?>" pattern="[a-zA-Z0-9_.\-]{2,50}" required>
+                        </div>
+                    </div>
+
+                    <div class="sm-field">
+                        <label for="pf-email">Alamat Email</label>
+                        <input type="email" id="pf-email" name="email" class="sm-input" value="<?= e($profileForm['email']) ?>" required>
+                    </div>
+
+                    <div class="sm-profile-divider">
+                        <span>Keamanan Password (Opsional)</span>
+                    </div>
+
+                    <div class="sm-field">
+                        <label for="pf-current-pw">Password Saat Ini</label>
+                        <input type="password" id="pf-current-pw" name="current_password" class="sm-input" placeholder="Isi hanya jika ingin mengganti password" autocomplete="current-password">
+                    </div>
+
+                    <div class="sm-profile-grid">
+                        <div class="sm-field">
+                            <label for="pf-new-pw">Password Baru</label>
+                            <input type="password" id="pf-new-pw" name="new_password" class="sm-input" placeholder="Minimal 6 karakter" autocomplete="new-password">
+                        </div>
+
+                        <div class="sm-field">
+                            <label for="pf-confirm-pw">Konfirmasi Password Baru</label>
+                            <input type="password" id="pf-confirm-pw" name="confirm_password" class="sm-input" placeholder="Ulangi password baru" autocomplete="new-password">
+                        </div>
+                    </div>
+
+                    <div class="sm-form-actions">
+                        <button type="submit" class="sm-btn sm-btn--primary" style="flex: 0 0 auto; min-width: 170px;">Simpan Profil</button>
+                    </div>
+                </form>
             </div>
         </article>
     </div>
@@ -715,7 +1654,8 @@ render_php_header('Dashboard Anggota', 'dashboard.php');
             <a href="../budaya.html">Budaya &amp; Kuliner</a>
             <a href="../galeri.html">Galeri</a>
             <a href="../interaktif.html">Rencana Kunjungan</a>
-            <a href="users_crud.php">CRUD Anggota</a>
+            <a href="dashboard.php?tab=anggota" data-switch-tab="anggota">Anggota</a>
+            <a href="dashboard.php?tab=profil" data-switch-tab="profil">Profil Saya</a>
             <a href="basic_demo.php">Data &amp; Uji HTTP</a>
             <a href="logout.php">Keluar</a>
         </div>

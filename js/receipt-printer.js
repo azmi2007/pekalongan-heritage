@@ -17,16 +17,125 @@
         return Math.min(hi, Math.max(lo, v));
     }
 
-    function formatIDR(amount) {
-        return new Intl.NumberFormat("id-ID", {
+    var COPY = {
+        id: {
+            total: "Total",
+            tipCaption: "Apresiasi Pemandu (Opsional)",
+            tipGroupLabel: "Apresiasi pemandu",
+            noTip: "Tanpa",
+            noTipAria: "Tanpa tip",
+            tipAria: function (pct) { return "Tip " + pct + "%"; },
+            status: {
+                idle: "Siap",
+                printing: "Mencetak",
+                printed: "Tarik u/ sobek",
+                torn: "Terima kasih",
+                leaving: "Siap"
+            },
+            action: {
+                idle: "Cetak struk",
+                printing: "Mencetak...",
+                printed: "Sobek struk",
+                torn: "Struk baru",
+                leaving: "Struk baru"
+            },
+            paperAria: function (s) { return "Struk reservasi dari " + s; },
+            order: "Order",
+            guest: "Tamu",
+            email: "Email",
+            free: "Gratis",
+            subtotal: "Subtotal",
+            service: "Layanan",
+            tip: "Tip Pemandu",
+            note: "Catatan",
+            filePrefix: "struk-pekalongan-",
+            downloads: "folder Downloads",
+            canvasError: "Canvas tidak didukung browser.",
+            blobError: "Gagal membuat file gambar struk.",
+            saveError: "Gagal menyimpan struk."
+        },
+        en: {
+            total: "Total",
+            tipCaption: "Guide Tip (Optional)",
+            tipGroupLabel: "Guide tip",
+            noTip: "None",
+            noTipAria: "No tip",
+            tipAria: function (pct) { return pct + "% tip"; },
+            status: {
+                idle: "Ready",
+                printing: "Printing",
+                printed: "Pull to tear",
+                torn: "Thank you",
+                leaving: "Ready"
+            },
+            action: {
+                idle: "Print receipt",
+                printing: "Printing...",
+                printed: "Tear off",
+                torn: "New receipt",
+                leaving: "New receipt"
+            },
+            paperAria: function (s) { return "Visit receipt from " + s; },
+            order: "Order",
+            guest: "Guest",
+            email: "Email",
+            free: "Free",
+            subtotal: "Subtotal",
+            service: "Service",
+            tip: "Tip",
+            note: "Note",
+            filePrefix: "receipt-pekalongan-",
+            downloads: "Downloads folder",
+            canvasError: "Canvas is not supported by this browser.",
+            blobError: "Failed to generate receipt image.",
+            saveError: "Failed to save receipt."
+        }
+    };
+
+    var EN_VALUE_MAP = {
+        "Kawasan Jetayu, Kota Pekalongan": "Jetayu District, Pekalongan",
+        "Sampai jumpa di Pekalongan": "See you in Pekalongan",
+        "Individu": "Solo / Family",
+        "Rombongan": "Group",
+        "Mancanegara": "International",
+        "Museum Batik Pekalongan": "Batik Museum Pekalongan",
+        "Kampung Batik Kauman": "Kauman Batik Village",
+        "Kawasan Kota Lama Jetayu": "Jetayu Old Town",
+        "Pantai Pasir Kencana": "Pasir Kencana Beach",
+        "Workshop Canting": "Canting Workshop",
+        "Tur Kuliner Megono": "Megono Food Tour",
+        "Fotografi Jetayu": "Jetayu Photo Walk"
+    };
+
+    function getActiveLang(explicitLang) {
+        if (explicitLang === "en" || explicitLang === "id") return explicitLang;
+        if (global.PekalonganI18n && typeof global.PekalonganI18n.getLang === "function") {
+            return global.PekalonganI18n.getLang() === "en" ? "en" : "id";
+        }
+        try {
+            return global.localStorage && global.localStorage.getItem("pekalongan_lang") === "en" ? "en" : "id";
+        } catch (e) {
+            return "id";
+        }
+    }
+
+    function trValue(text, lang) {
+        if (lang !== "en") return text;
+        return Object.prototype.hasOwnProperty.call(EN_VALUE_MAP, text) ? EN_VALUE_MAP[text] : text;
+    }
+
+    function formatIDR(amount, lang) {
+        var locale = lang === "en" ? "en-US" : "id-ID";
+        return new Intl.NumberFormat(locale, {
             style: "currency",
             currency: "IDR",
             maximumFractionDigits: 0
         }).format(Math.round(amount));
     }
 
-    function formatPlainIDR(amount) {
-        return Math.round(amount).toLocaleString("id-ID");
+    function formatPlainIDR(amount, lang) {
+        var locale = lang === "en" ? "en-US" : "id-ID";
+        return Math.round(amount).toLocaleString(locale);
     }
 
     function buildFeedKeyframes() {
@@ -140,6 +249,8 @@
      */
     function renderReceiptPngBlob(data) {
         return new Promise(function (resolve, reject) {
+            var lang = getActiveLang(data.lang);
+            var t = COPY[lang];
             var width = 360;
             var padX = 24;
             var toothW = 9;
@@ -153,15 +264,15 @@
             var measureCanvas = document.createElement("canvas");
             var mctx = measureCanvas.getContext("2d");
             if (!mctx) {
-                reject(new Error("Canvas tidak didukung browser."));
+                reject(new Error(t.canvasError));
                 return;
             }
 
             mctx.font = smallFont;
-            var noteLines = data.note ? wrapCanvasText(mctx, "Catatan: " + data.note, innerW) : [];
+            var noteLines = data.note ? wrapCanvasText(mctx, t.note + ": " + data.note, innerW) : [];
             var guestLines = [];
-            if (data.guestName) guestLines = guestLines.concat(wrapCanvasText(mctx, "Tamu: " + data.guestName, innerW));
-            if (data.guestEmail) guestLines = guestLines.concat(wrapCanvasText(mctx, "Email: " + data.guestEmail, innerW));
+            if (data.guestName) guestLines = guestLines.concat(wrapCanvasText(mctx, t.guest + ": " + data.guestName, innerW));
+            if (data.guestEmail) guestLines = guestLines.concat(wrapCanvasText(mctx, t.email + ": " + data.guestEmail, innerW));
 
             var totalLinesHeight = 0;
             totalLinesHeight += 28 + 20;                    // store + address
@@ -255,12 +366,12 @@
 
             ctx.font = smallFont;
             ctx.fillStyle = "#4a4741";
-            ctx.fillText(data.address, width / 2, y + 8);
+            ctx.fillText(trValue(data.address, lang), width / 2, y + 8);
             y += 20;
 
             drawRule();
 
-            drawRow("Order " + data.orderNumber, data.rightMeta, monoFont, "#2a2926");
+            drawRow(t.order + " " + data.orderNumber, trValue(data.rightMeta, lang), monoFont, "#2a2926");
             y += 18;
             if (data.date) {
                 ctx.textAlign = "left";
@@ -281,25 +392,25 @@
 
             data.items.forEach(function (item) {
                 var qty = item.quantity || 1;
-                var lineCost = item.price === 0 ? "Gratis" : formatPlainIDR(item.price * qty);
-                drawRow(qty + "× " + item.name, lineCost, monoFont, "#2a2926");
+                var lineCost = item.price === 0 ? t.free : formatPlainIDR(item.price * qty, lang);
+                drawRow(qty + "× " + trValue(item.name, lang), lineCost, monoFont, "#2a2926");
                 y += 20;
             });
 
             drawRule();
 
-            drawRow("Subtotal", formatPlainIDR(data.totals.subtotal), monoFont, "#2a2926");
+            drawRow(t.subtotal, formatPlainIDR(data.totals.subtotal, lang), monoFont, "#2a2926");
             y += 20;
             if (data.taxRate > 0) {
-                drawRow("Layanan " + +(data.taxRate * 100).toFixed(1) + "%", formatPlainIDR(data.totals.tax), monoFont, "#2a2926");
+                drawRow(t.service + " " + +(data.taxRate * 100).toFixed(1) + "%", formatPlainIDR(data.totals.tax, lang), monoFont, "#2a2926");
                 y += 20;
             }
             if (data.tip > 0) {
-                drawRow("Pemandu " + Math.round(data.tip * 100) + "%", formatPlainIDR(data.totals.tipValue), monoFont, "#2a2926");
+                drawRow(t.tip + " " + Math.round(data.tip * 100) + "%", formatPlainIDR(data.totals.tipValue, lang), monoFont, "#2a2926");
                 y += 20;
             }
             y += 4;
-            drawRow("Total", formatIDR(data.totals.total), totalFont, "#1f1e1c");
+            drawRow(t.total, formatIDR(data.totals.total, lang), totalFont, "#1f1e1c");
             y += 26;
 
             if (noteLines.length) {
@@ -332,11 +443,11 @@
             ctx.textAlign = "center";
             ctx.font = monoFont;
             ctx.fillStyle = "#2a2926";
-            ctx.fillText(data.message, width / 2, y);
+            ctx.fillText(trValue(data.message, lang), width / 2, y);
 
             canvas.toBlob(function (blob) {
                 if (blob) resolve(blob);
-                else reject(new Error("Gagal membuat file gambar struk."));
+                else reject(new Error(t.blobError));
             }, "image/png");
         });
     }
@@ -364,11 +475,13 @@
         if (!host) return null;
 
         var reduce = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var currentLang = getActiveLang(opts.lang);
         var store = opts.store || "PEKALONGAN HERITAGE";
         var address = opts.address || "Kawasan Jetayu, Kota Pekalongan";
         var orderNumber = opts.orderNumber || "0417";
         var rightMeta = opts.table || "Individu";
-        var dateText = opts.date || "";
+        var dateFormatter = typeof opts.dateFormatter === "function" ? opts.dateFormatter : null;
+        var dateText = dateFormatter ? dateFormatter(currentLang) : (opts.date || "");
         var guestName = opts.guestName || "";
         var guestEmail = opts.guestEmail || "";
         var note = opts.note || "";
@@ -383,6 +496,18 @@
         var onSaved = typeof opts.onSaved === "function" ? opts.onSaved : null;
         var savedThisCycle = false;
         var saveCount = 0;
+
+        function t() {
+            return COPY[currentLang];
+        }
+
+        function resolveDateText() {
+            return dateFormatter ? dateFormatter(currentLang) : dateText;
+        }
+
+        function canChangeTip() {
+            return phase !== "printing" && phase !== "leaving";
+        }
 
         var subtotal = 0;
         for (var i = 0; i < items.length; i++) {
@@ -421,13 +546,14 @@
         // LCD
         var lcd = el("div", "rp-lcd");
         var lcdLeft = el("div");
-        lcdLeft.appendChild(el("p", "rp-lcd-label", "Total"));
-        var lcdTotal = el("p", "rp-lcd-total", formatIDR(displayedTotal));
+        var lcdLabel = el("p", "rp-lcd-label", t().total);
+        lcdLeft.appendChild(lcdLabel);
+        var lcdTotal = el("p", "rp-lcd-total", formatIDR(displayedTotal, currentLang));
         lcdLeft.appendChild(lcdTotal);
 
         var lcdStatusWrap = el("p", "rp-lcd-status");
         lcdStatusWrap.setAttribute("role", "status");
-        var statusText = document.createTextNode("Siap");
+        var statusText = document.createTextNode(t().status.idle);
         var led = el("span", "rp-led");
         led.setAttribute("aria-hidden", "true");
         lcdStatusWrap.appendChild(statusText);
@@ -438,22 +564,24 @@
         body.appendChild(lcd);
 
         // Tip / Apresiasi Pemandu
-        var tipCaption = el("p", "rp-tip-caption", "Apresiasi Pemandu (Opsional)");
+        var tipCaption = el("p", "rp-tip-caption", t().tipCaption);
         body.appendChild(tipCaption);
 
         var tipRow = el("div", "rp-tip-row");
         tipRow.setAttribute("role", "radiogroup");
-        tipRow.setAttribute("aria-label", "Apresiasi pemandu");
+        tipRow.setAttribute("aria-label", t().tipGroupLabel);
         var tipButtons = [];
 
         tips.forEach(function (tVal) {
-            var btn = el("button", "rp-tip-btn", tVal ? Math.round(tVal * 100) + "%" : "Tanpa");
+            var labelText = tVal ? Math.round(tVal * 100) + "%" : t().noTip;
+            var btn = el("button", "rp-tip-btn", labelText);
             btn.type = "button";
             btn.setAttribute("role", "radio");
             btn.setAttribute("aria-checked", tVal === tip ? "true" : "false");
+            btn.setAttribute("aria-label", tVal ? t().tipAria(Math.round(tVal * 100)) : t().noTipAria);
             if (tVal === tip) btn.classList.add("is-selected");
             btn.addEventListener("click", function () {
-                if (phase !== "idle") return;
+                if (!canChangeTip()) return;
                 tip = tVal;
                 updateTipButtons();
                 refreshReceiptTotals();
@@ -467,7 +595,7 @@
         // Tombol Aksi
         var actionBtn = el("button", "rp-action-btn");
         actionBtn.type = "button";
-        var currentLabel = el("span", "rp-action-label", "Cetak struk");
+        var currentLabel = el("span", "rp-action-label", t().action.idle);
         actionBtn.appendChild(currentLabel);
         body.appendChild(actionBtn);
 
@@ -483,7 +611,7 @@
         var paperClip = el("div", "rp-paper-clip");
         var paperMover = el("div", "rp-paper-mover");
         paperMover.setAttribute("role", "group");
-        paperMover.setAttribute("aria-label", "Struk reservasi dari " + store);
+        paperMover.setAttribute("aria-label", t().paperAria(store));
         paperMover.setAttribute("aria-hidden", "true");
 
         var paperShadow = el("div", "rp-paper-shadow");
@@ -491,33 +619,33 @@
 
         var paper = el("div", "rp-paper");
         paper.appendChild(el("p", "rp-store", store));
-        paper.appendChild(el("p", "rp-address", address));
-        paper.appendChild(el("div", "rp-rule"));
-        paper.appendChild(makeLine("Order " + orderNumber, rightMeta));
-        if (dateText) paper.appendChild(el("p", "", dateText));
-        if (guestName) paper.appendChild(el("p", "", "Tamu: " + guestName));
-        if (guestEmail) paper.appendChild(el("p", "", "Email: " + guestEmail));
+        var addressEl = el("p", "rp-address", trValue(address, currentLang));
+        paper.appendChild(addressEl);
         paper.appendChild(el("div", "rp-rule"));
 
-        items.forEach(function (item) {
-            var qty = item.quantity || 1;
-            var label = qty + "× " + item.name;
-            var lineCost = item.price === 0 ? "Gratis" : formatPlainIDR(item.price * qty);
-            paper.appendChild(makeLine(label, lineCost));
-        });
+        var metaBox = el("div");
+        paper.appendChild(metaBox);
+        paper.appendChild(el("div", "rp-rule"));
 
+        var itemsBox = el("div");
+        paper.appendChild(itemsBox);
         paper.appendChild(el("div", "rp-rule"));
 
         var totalsBox = el("div");
         paper.appendChild(totalsBox);
 
+        var noteRule = null;
+        var noteEl = null;
         if (note) {
-            paper.appendChild(el("div", "rp-rule"));
-            paper.appendChild(el("p", "rp-note", "Catatan: " + note));
+            noteRule = el("div", "rp-rule");
+            noteEl = el("p", "rp-note", "");
+            paper.appendChild(noteRule);
+            paper.appendChild(noteEl);
         }
 
         paper.appendChild(makeBarcodeSvg(orderNumber));
-        paper.appendChild(el("p", "rp-message", message));
+        var messageEl = el("p", "rp-message", trValue(message, currentLang));
+        paper.appendChild(messageEl);
 
         paperShadow.appendChild(paper);
         paperMover.appendChild(paperShadow);
@@ -530,25 +658,68 @@
         root.appendChild(paperClip);
         host.appendChild(root);
 
+        function refreshReceiptContent() {
+            var c = t();
+            lcdLabel.textContent = c.total;
+            tipCaption.textContent = c.tipCaption;
+            tipRow.setAttribute("aria-label", c.tipGroupLabel);
+            paperMover.setAttribute("aria-label", c.paperAria(store));
+            addressEl.textContent = trValue(address, currentLang);
+
+            metaBox.innerHTML = "";
+            metaBox.appendChild(makeLine(c.order + " " + orderNumber, trValue(rightMeta, currentLang)));
+            var resolvedDate = resolveDateText();
+            if (resolvedDate) metaBox.appendChild(el("p", "", resolvedDate));
+            if (guestName) metaBox.appendChild(el("p", "", c.guest + ": " + guestName));
+            if (guestEmail) metaBox.appendChild(el("p", "", c.email + ": " + guestEmail));
+
+            itemsBox.innerHTML = "";
+            items.forEach(function (item) {
+                var qty = item.quantity || 1;
+                var label = qty + "× " + trValue(item.name, currentLang);
+                var lineCost = item.price === 0 ? c.free : formatPlainIDR(item.price * qty, currentLang);
+                itemsBox.appendChild(makeLine(label, lineCost));
+            });
+
+            if (noteEl) {
+                noteEl.textContent = c.note + ": " + note;
+            }
+            messageEl.textContent = trValue(message, currentLang);
+
+            statusText.nodeValue = c.status[phase];
+            if (currentLabel.textContent !== c.action[phase]) {
+                currentLabel.textContent = c.action[phase];
+            }
+            lcdTotal.textContent = formatIDR(displayedTotal, currentLang);
+            updateTipButtons();
+            refreshReceiptTotals();
+        }
+
         function refreshReceiptTotals() {
-            var t = calcTotals(tip);
+            var c = t();
+            var tot = calcTotals(tip);
             totalsBox.innerHTML = "";
-            totalsBox.appendChild(makeLine("Subtotal", formatPlainIDR(t.subtotal)));
+            totalsBox.appendChild(makeLine(c.subtotal, formatPlainIDR(tot.subtotal, currentLang)));
             if (taxRate > 0) {
-                totalsBox.appendChild(makeLine("Layanan " + +(taxRate * 100).toFixed(1) + "%", formatPlainIDR(t.tax)));
+                totalsBox.appendChild(makeLine(c.service + " " + +(taxRate * 100).toFixed(1) + "%", formatPlainIDR(tot.tax, currentLang)));
             }
             if (tip > 0) {
-                totalsBox.appendChild(makeLine("Pemandu " + Math.round(tip * 100) + "%", formatPlainIDR(t.tipValue)));
+                totalsBox.appendChild(makeLine(c.tip + " " + Math.round(tip * 100) + "%", formatPlainIDR(tot.tipValue, currentLang)));
             }
-            totalsBox.appendChild(makeLine("Total", formatIDR(t.total), "rp-total-line"));
+            totalsBox.appendChild(makeLine(c.total, formatIDR(tot.total, currentLang), "rp-total-line"));
         }
 
         function updateTipButtons() {
+            var c = t();
+            var enabled = canChangeTip();
             tipButtons.forEach(function (entry) {
                 var selected = entry.value === tip;
+                var pct = Math.round(entry.value * 100);
+                entry.node.textContent = entry.value ? pct + "%" : c.noTip;
+                entry.node.setAttribute("aria-label", entry.value ? c.tipAria(pct) : c.noTipAria);
                 entry.node.classList.toggle("is-selected", selected);
                 entry.node.setAttribute("aria-checked", selected ? "true" : "false");
-                entry.node.disabled = phase !== "idle";
+                entry.node.disabled = !enabled;
             });
         }
 
@@ -590,22 +761,9 @@
             paperMover.classList.toggle("is-printed", phase === "printed");
             paperMover.setAttribute("aria-hidden", isOut ? "false" : "true");
 
-            var statusMap = {
-                idle: "Siap",
-                printing: "Mencetak",
-                printed: "Tarik u/ sobek",
-                torn: "Terima kasih",
-                leaving: "Siap"
-            };
-            var actionMap = {
-                idle: "Cetak struk",
-                printing: "Mencetak...",
-                printed: "Sobek struk",
-                torn: "Struk baru",
-                leaving: "Struk baru"
-            };
-            statusText.nodeValue = statusMap[phase];
-            setActionText(actionMap[phase]);
+            var c = t();
+            statusText.nodeValue = c.status[phase];
+            setActionText(c.action[phase]);
             updateTipButtons();
         }
 
@@ -613,7 +771,7 @@
             if (countRaf) cancelAnimationFrame(countRaf);
             if (reduce) {
                 displayedTotal = target;
-                lcdTotal.textContent = formatIDR(displayedTotal);
+                lcdTotal.textContent = formatIDR(displayedTotal, currentLang);
                 return;
             }
             var startVal = displayedTotal;
@@ -623,7 +781,7 @@
                 var p = clamp((now - startTime) / dur, 0, 1);
                 var eased = 1 - Math.pow(1 - p, 3);
                 displayedTotal = startVal + (target - startVal) * eased;
-                lcdTotal.textContent = formatIDR(displayedTotal);
+                lcdTotal.textContent = formatIDR(displayedTotal, currentLang);
                 if (p < 1) {
                     countRaf = requestAnimationFrame(step);
                 } else {
@@ -710,18 +868,20 @@
         function buildFilename() {
             saveCount++;
             var suffix = saveCount > 1 ? "-" + saveCount : "";
-            return "struk-pekalongan-" + sanitizeFilenamePart(orderNumber) + suffix + ".png";
+            return t().filePrefix + sanitizeFilenamePart(orderNumber) + suffix + ".png";
         }
 
         function saveReceipt(options) {
+            var c = t();
             var chooseFolder = options && options.chooseFolder;
             var filename = options && options.filename ? options.filename : buildFilename();
             var data = {
+                lang: currentLang,
                 store: store,
                 address: address,
                 orderNumber: orderNumber,
                 rightMeta: rightMeta,
-                date: dateText,
+                date: resolveDateText(),
                 guestName: guestName,
                 guestEmail: guestEmail,
                 note: note,
@@ -751,14 +911,14 @@
                             return null;
                         }
                         downloadBlob(blob, filename);
-                        var fallbackResult = { filename: filename, location: "folder Downloads", method: "download" };
+                        var fallbackResult = { filename: filename, location: c.downloads, method: "download" };
                         if (onSaved) onSaved(fallbackResult);
                         return fallbackResult;
                     });
                 }
 
                 downloadBlob(blob, filename);
-                var result = { filename: filename, location: "folder Downloads", method: "download" };
+                var result = { filename: filename, location: c.downloads, method: "download" };
                 if (onSaved) onSaved(result);
                 return result;
             });
@@ -774,7 +934,7 @@
             if (autoSaveOnTear && !savedThisCycle) {
                 savedThisCycle = true;
                 saveReceipt({ chooseFolder: false }).catch(function (err) {
-                    if (onSaved) onSaved({ error: err && err.message ? err.message : "Gagal menyimpan struk." });
+                    if (onSaved) onSaved({ error: err && err.message ? err.message : t().saveError });
                 });
             }
         }
@@ -907,8 +1067,16 @@
         paperMover.addEventListener("pointerup", endDrag);
         paperMover.addEventListener("pointercancel", endDrag);
 
+        function onLangChange(e) {
+            var nextLang = e && e.detail && e.detail.lang === "en" ? "en" : "id";
+            if (nextLang === currentLang) return;
+            currentLang = nextLang;
+            refreshReceiptContent();
+        }
+        global.addEventListener("pekalongan:langchange", onLangChange);
+
         // Init state
-        refreshReceiptTotals();
+        refreshReceiptContent();
         applyTransform();
 
         // Auto print saat printer masuk viewport
@@ -959,6 +1127,7 @@
                 autoPrintObs = null;
             }
             dragState = null;
+            global.removeEventListener("pekalongan:langchange", onLangChange);
         }
 
         return { print: startPrint, tear: triggerTear, reset: resetPrinter, save: saveReceipt, destroy: destroy };

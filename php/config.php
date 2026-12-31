@@ -109,7 +109,7 @@ function render_php_header(string $pageTitle, string $activeFile = ''): void
     <nav class="navbar navbar-expand-lg navbar-archival">
         <div class="container">
             <a class="navbar-brand brand-mark" href="../index.html">
-                <span class="brand-badge-sm" aria-hidden="true">P</span>
+                <img class="brand-logo-img" src="../assets/images/logo-pekalongan.png" alt="Logo Pekalongan Heritage" width="34" height="34">
                 <span class="brand-title">Pekalongan</span>
                 <span class="brand-sub">Heritage</span>
             </a>
@@ -126,7 +126,6 @@ function render_php_header(string $pageTitle, string $activeFile = ''): void
                     <li class="nav-item d-flex align-items-center"><span class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn is-active" data-lang="id" aria-pressed="true">ID</button><button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button></span></li>
                     <?php if ($isLoggedIn): ?>
                         <li class="nav-item"><a class="nav-link <?= $activeFile === 'dashboard.php' ? 'active' : '' ?>" href="dashboard.php">Dashboard</a></li>
-                        <li class="nav-item"><a class="nav-link <?= $activeFile === 'users_crud.php' ? 'active' : '' ?>" href="users_crud.php">Anggota</a></li>
                         <li class="nav-item ms-lg-1"><a class="btn btn-outline-dark btn-sm" href="logout.php">Keluar</a></li>
                     <?php else: ?>
                         <li class="nav-item ms-lg-1"><a class="btn btn-dark btn-sm" href="login.php">Masuk</a></li>

@@ -120,13 +120,17 @@
         var tabs = Array.prototype.slice.call(board.querySelectorAll('[role="tab"]'));
         var panels = Array.prototype.slice.call(board.querySelectorAll('[role="tabpanel"]'));
 
-        function activateTab(targetId, focusTab) {
+        function activateTab(targetId, focusTab, updateUrl) {
+            if (!targetId) return;
+            var found = false;
             tabs.forEach(function (tab) {
                 var active = tab.getAttribute("data-view") === targetId;
+                if (active) found = true;
                 tab.setAttribute("aria-selected", active ? "true" : "false");
                 tab.tabIndex = active ? 0 : -1;
                 if (active && focusTab) tab.focus();
             });
+            if (!found) return;
 
             panels.forEach(function (panel) {
                 var active = panel.id === "sm-panel-" + targetId;
@@ -137,11 +141,115 @@
                     panel.classList.remove("is-shown");
                 }
             });
+
+            if (updateUrl !== false && window.history && typeof window.history.replaceState === "function") {
+                try {
+                    var url = new URL(window.location.href);
+                    if (targetId === "overview") {
+                        url.searchParams.delete("tab");
+                    } else {
+                        url.searchParams.set("tab", targetId);
+                    }
+                    url.searchParams.delete("edit");
+                    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+                } catch (e) {}
+            }
+        }
+
+        function isEn() {
+            return window.PekalonganI18n && typeof window.PekalonganI18n.getLang === "function" && window.PekalonganI18n.getLang() === "en";
+        }
+
+        // Form Create / Edit Anggota terintegrasi
+        var formCard = document.getElementById("sm-member-form-card");
+        var memberForm = document.getElementById("sm-member-form");
+        var formKicker = document.getElementById("sm-form-kicker");
+        var formTitle = document.getElementById("sm-form-title");
+        var editBadge = document.getElementById("sm-edit-badge");
+        var fieldAction = document.getElementById("sm-field-action");
+        var fieldId = document.getElementById("sm-field-id");
+        var fieldName = document.getElementById("sm-field-name");
+        var fieldUsername = document.getElementById("sm-field-username");
+        var fieldEmail = document.getElementById("sm-field-email");
+        var fieldRole = document.getElementById("sm-field-role");
+        var fieldPassword = document.getElementById("sm-field-password");
+        var passwordLabel = document.getElementById("sm-password-label");
+        var passwordHint = document.getElementById("sm-password-hint");
+        var submitBtn = document.getElementById("sm-form-submit");
+        var cancelEditBtn = document.getElementById("sm-cancel-edit-btn");
+
+        function highlightRow(id) {
+            var rows = board.querySelectorAll("[data-member-row]");
+            for (var r = 0; r < rows.length; r++) {
+                rows[r].classList.toggle("is-active-edit", String(id) !== "0" && rows[r].getAttribute("data-member-row") === String(id));
+            }
+        }
+
+        function enterEditMode(data) {
+            if (!memberForm || !data) return;
+            var en = isEn();
+            if (formCard) formCard.classList.add("is-editing");
+            if (formKicker) formKicker.textContent = en ? "Update Member" : "Perbarui Data";
+            if (formTitle) formTitle.textContent = en ? "Edit member" : "Edit data anggota";
+            if (editBadge) {
+                editBadge.textContent = "#" + data.id;
+                editBadge.hidden = false;
+            }
+            if (fieldAction) fieldAction.value = "update";
+            if (fieldId) fieldId.value = data.id;
+            if (fieldName) fieldName.value = data.name || "";
+            if (fieldUsername) fieldUsername.value = data.username || "";
+            if (fieldEmail) fieldEmail.value = data.email || "";
+            if (fieldRole) fieldRole.value = data.role || "Pengunjung";
+            if (fieldPassword) {
+                fieldPassword.value = "";
+                fieldPassword.required = false;
+                fieldPassword.placeholder = en ? "Leave blank to keep current" : "Kosongkan jika tidak diubah";
+            }
+            if (passwordLabel) passwordLabel.textContent = en ? "New Password (Optional)" : "Password Baru (Opsional)";
+            if (passwordHint) passwordHint.hidden = false;
+            if (submitBtn) submitBtn.textContent = en ? "Save Changes" : "Simpan Perubahan";
+            if (cancelEditBtn) cancelEditBtn.hidden = false;
+
+            highlightRow(data.id);
+            activateTab("anggota", false, true);
+
+            if (formCard && typeof formCard.scrollIntoView === "function") {
+                formCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+            if (fieldName) {
+                setTimeout(function () { fieldName.focus(); }, 120);
+            }
+        }
+
+        function resetToCreateMode() {
+            if (!memberForm) return;
+            var en = isEn();
+            if (formCard) formCard.classList.remove("is-editing");
+            if (formKicker) formKicker.textContent = en ? "Add New" : "Tambah Baru";
+            if (formTitle) formTitle.textContent = en ? "Add new member" : "Tambah anggota baru";
+            if (editBadge) editBadge.hidden = true;
+            if (fieldAction) fieldAction.value = "create";
+            if (fieldId) fieldId.value = "0";
+            if (fieldName) fieldName.value = "";
+            if (fieldUsername) fieldUsername.value = "";
+            if (fieldEmail) fieldEmail.value = "";
+            if (fieldRole) fieldRole.value = "Pengunjung";
+            if (fieldPassword) {
+                fieldPassword.value = "";
+                fieldPassword.required = true;
+                fieldPassword.placeholder = en ? "At least 6 characters" : "Minimal 6 karakter";
+            }
+            if (passwordLabel) passwordLabel.textContent = "Password";
+            if (passwordHint) passwordHint.hidden = true;
+            if (submitBtn) submitBtn.textContent = en ? "Save Member" : "Simpan Anggota";
+            if (cancelEditBtn) cancelEditBtn.hidden = true;
+            highlightRow("0");
         }
 
         tabs.forEach(function (tab, idx) {
             tab.addEventListener("click", function () {
-                activateTab(tab.getAttribute("data-view"), false);
+                activateTab(tab.getAttribute("data-view"), false, true);
             });
 
             tab.addEventListener("keydown", function (e) {
@@ -153,10 +261,64 @@
 
                 if (nextIdx >= 0) {
                     e.preventDefault();
-                    activateTab(tabs[nextIdx].getAttribute("data-view"), true);
+                    activateTab(tabs[nextIdx].getAttribute("data-view"), true, true);
                 }
             });
         });
+
+        // Shortcut links/buttons that switch tabs inside Dashboard
+        var switchers = board.querySelectorAll("[data-switch-tab]");
+        for (var s = 0; s < switchers.length; s++) {
+            switchers[s].addEventListener("click", function (e) {
+                e.preventDefault();
+                var target = this.getAttribute("data-switch-tab");
+                var shouldFocusForm = this.getAttribute("data-focus-form") === "true";
+                activateTab(target, false, true);
+                if (shouldFocusForm && target === "anggota") {
+                    resetToCreateMode();
+                    if (fieldName) {
+                        setTimeout(function () { fieldName.focus(); }, 150);
+                    }
+                }
+                var tabBar = board.querySelector(".sm-tabs");
+                if (tabBar && typeof tabBar.scrollIntoView === "function") {
+                    tabBar.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            });
+        }
+
+        // Inline Edit buttons (from both Directory & Arsip Recent Members list)
+        var editButtons = board.querySelectorAll(".sm-edit-member-btn");
+        for (var eb = 0; eb < editButtons.length; eb++) {
+            editButtons[eb].addEventListener("click", function (e) {
+                e.preventDefault();
+                enterEditMode({
+                    id: this.getAttribute("data-id"),
+                    name: this.getAttribute("data-name"),
+                    username: this.getAttribute("data-username"),
+                    email: this.getAttribute("data-email"),
+                    role: this.getAttribute("data-role")
+                });
+            });
+        }
+
+        if (cancelEditBtn) {
+            cancelEditBtn.addEventListener("click", resetToCreateMode);
+        }
+
+        // Localized confirmation for member delete
+        var deleteForms = board.querySelectorAll(".sm-delete-form");
+        for (var df = 0; df < deleteForms.length; df++) {
+            deleteForms[df].addEventListener("submit", function (e) {
+                var uname = this.getAttribute("data-username") || "";
+                var msg = isEn()
+                    ? 'Delete member "' + uname + '"?'
+                    : 'Yakin ingin menghapus anggota "' + uname + '"?';
+                if (!window.confirm(msg)) {
+                    e.preventDefault();
+                }
+            });
+        }
 
         // Tombol refresh sinkronisasi database
         var syncBtn = document.getElementById("sm-sync-btn");
