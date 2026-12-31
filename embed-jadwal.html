@@ -95,9 +95,8 @@
         var pesanStatus = isOpen
             ? (isEn ? "The Batik Museum is currently open for visits." : "Museum Batik saat ini sedang dibuka untuk kunjungan.")
             : (isEn ? "The Batik Museum opens 08:00–15:00 WIB. Jetayu and Pasir Kencana remain accessible as scheduled." : "Museum Batik beroperasi pukul 08.00–15.00 WIB. Kawasan Jetayu dan Pasir Kencana tetap dapat dikunjungi sesuai jadwal.");
-        var label = isEn ? "Status" : "Status";
         var locale = isEn ? "en-GB" : "id-ID";
-        document.write('<div class="status-box" id="live-status-box"><strong>' + label + ' (' + waktuSekarang.toLocaleDateString(locale) + '):</strong> ' + pesanStatus + '</div>');
+        document.write('<div class="status-box" id="live-status-box"><strong>Status (' + waktuSekarang.toLocaleDateString(locale) + '):</strong> ' + pesanStatus + '</div>');
     </script>
     <script src="js/i18n.js"></script>
     <script>

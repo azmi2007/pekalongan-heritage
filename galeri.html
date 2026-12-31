@@ -538,10 +538,11 @@
 
                 if (showNotice) {
                     var labelKat = selectKat.options[selectKat.selectedIndex].text;
+                    var en = window.PekalonganI18n && window.PekalonganI18n.getLang() === "en";
                     statusBox.classList.remove("d-none");
-                    statusBox.textContent =
-                        'Menampilkan ' + filtered.length + ' dokumentasi untuk kategori "' + labelKat + '"' +
-                        (kw ? ' dengan kata kunci "' + kw + '".' : ".");
+                    statusBox.textContent = en
+                        ? 'Showing ' + filtered.length + ' item(s) for "' + labelKat + '"' + (kw ? ' matching "' + kw + '".' : ".")
+                        : 'Menampilkan ' + filtered.length + ' dokumentasi untuk kategori "' + labelKat + '"' + (kw ? ' dengan kata kunci "' + kw + '".' : ".");
                 } else {
                     statusBox.classList.add("d-none");
                 }

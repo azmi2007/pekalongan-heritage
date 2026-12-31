@@ -7,27 +7,44 @@
 require_once __DIR__ . '/auth_check.php';
 
 $errors = [];
+$oldCreate = [
+    'name' => '',
+    'username' => '',
+    'email' => '',
+    'role' => 'Pengunjung',
+];
 
 // HANDLE CREATE USER (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create') {
+    $name = trim($_POST['name'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $email = strtolower(trim($_POST['email'] ?? ''));
+    $allowedRoles = ['Pengunjung', 'Kurator', 'Admin'];
+    $role = trim($_POST['role'] ?? 'Pengunjung');
+    if (!in_array($role, $allowedRoles, true)) {
+        $role = 'Pengunjung';
+    }
+    $password = $_POST['password'] ?? '';
+    $oldCreate = [
+        'name' => $name,
+        'username' => $username,
+        'email' => $email,
+        'role' => $role,
+    ];
+    $nameLen = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Token keamanan tidak valid. Silakan muat ulang halaman.';
+    } elseif ($db_error || !$conn) {
+        $errors[] = 'Koneksi database MySQL gagal. Pastikan MySQL berjalan di port ' . DB_PORT . '.';
+    } elseif ($nameLen < 2 || !preg_match('/^[a-zA-Z0-9_.-]{2,50}$/', $username) || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
+        $errors[] = 'Lengkapi semua field dengan benar (nama min. 2 karakter, username 2–50 huruf/angka/_, email valid, password min. 6 karakter).';
     } else {
-        $name = trim($_POST['name'] ?? '');
-        $username = trim($_POST['username'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $allowedRoles = ['Pengunjung', 'Kurator', 'Admin'];
-        $role = trim($_POST['role'] ?? 'Pengunjung');
-        if (!in_array($role, $allowedRoles, true)) {
-            $role = 'Pengunjung';
-        }
-        $password = $_POST['password'] ?? '';
-
-        if ($name === '' || $username === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
-            $errors[] = 'Lengkapi semua field dengan benar (password minimal 6 karakter).';
-        } elseif ($conn) {
-            $hashed = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, username, email, password, role) VALUES (?, ?, ?, ?, ?)');
+        $hashed = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, username, email, password, role) VALUES (?, ?, ?, ?, ?)');
+        if (!$stmt) {
+            $errors[] = 'Query tambah pengguna gagal disiapkan. Pastikan tabel users tersedia.';
+        } else {
             mysqli_stmt_bind_param($stmt, 'sssss', $name, $username, $email, $hashed, $role);
             if (mysqli_stmt_execute($stmt)) {
                 set_flash('success', "Pengguna baru \"$username\" berhasil ditambahkan.");
@@ -35,7 +52,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                 header('Location: users_crud.php');
                 exit;
             } else {
-                $errors[] = 'Gagal menambah user (pastikan username/email belum terpakai): ' . mysqli_error($conn);
+                $errno = mysqli_errno($conn);
+                if ($errno === 1062) {
+                    $errors[] = 'Username atau alamat email sudah terdaftar. Gunakan nilai lain.';
+                } else {
+                    $errors[] = 'Gagal menambah pengguna baru. Silakan coba lagi.';
+                }
                 mysqli_stmt_close($stmt);
             }
         }
@@ -46,19 +68,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         set_flash('danger', 'Token keamanan tidak valid.');
+    } elseif ($db_error || !$conn) {
+        set_flash('danger', 'Koneksi database MySQL gagal.');
     } else {
         $deleteId = (int)($_POST['id'] ?? 0);
         if ($deleteId === (int)$_SESSION['user_id']) {
             set_flash('warning', 'Anda tidak dapat menghapus akun yang sedang aktif digunakan login.');
-        } elseif ($deleteId > 0 && $conn) {
+        } elseif ($deleteId > 0) {
             $stmt = mysqli_prepare($conn, 'DELETE FROM users WHERE id = ?');
-            mysqli_stmt_bind_param($stmt, 'i', $deleteId);
-            if (mysqli_stmt_execute($stmt)) {
-                set_flash('success', 'Data pengguna berhasil dihapus.');
+            if ($stmt) {
+                mysqli_stmt_bind_param($stmt, 'i', $deleteId);
+                if (mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) > 0) {
+                    set_flash('success', 'Data pengguna berhasil dihapus.');
+                } else {
+                    set_flash('danger', 'Data pengguna tidak ditemukan atau gagal dihapus.');
+                }
+                mysqli_stmt_close($stmt);
             } else {
-                set_flash('danger', 'Gagal menghapus data pengguna.');
+                set_flash('danger', 'Query hapus pengguna gagal disiapkan.');
             }
-            mysqli_stmt_close($stmt);
         }
     }
     header('Location: users_crud.php');
@@ -69,40 +97,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 $search = trim($_GET['q'] ?? '');
 $perPage = 5;
 $page = max(1, (int)($_GET['page'] ?? 1));
-$offset = ($page - 1) * $perPage;
 $users = [];
 $totalRows = 0;
+$totalPages = 1;
 
 if ($conn) {
     if ($search !== '') {
-        $like = '%' . $search . '%';
-        $countStmt = mysqli_prepare($conn, 'SELECT COUNT(*) FROM users WHERE name LIKE ? OR username LIKE ? OR email LIKE ?');
-        mysqli_stmt_bind_param($countStmt, 'sss', $like, $like, $like);
-        mysqli_stmt_execute($countStmt);
-        mysqli_stmt_bind_result($countStmt, $totalRows);
-        mysqli_stmt_fetch($countStmt);
-        mysqli_stmt_close($countStmt);
-
-        $stmt = mysqli_prepare($conn, 'SELECT id, name, username, email, role, created_at FROM users WHERE name LIKE ? OR username LIKE ? OR email LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?');
-        mysqli_stmt_bind_param($stmt, 'sssii', $like, $like, $like, $perPage, $offset);
+        $escapedSearch = addcslashes($search, '%_\\');
+        $like = '%' . $escapedSearch . '%';
+        $countStmt = mysqli_prepare($conn, "SELECT COUNT(*) FROM users WHERE name LIKE ? ESCAPE '\\\\' OR username LIKE ? ESCAPE '\\\\' OR email LIKE ? ESCAPE '\\\\'");
+        if ($countStmt) {
+            mysqli_stmt_bind_param($countStmt, 'sss', $like, $like, $like);
+            mysqli_stmt_execute($countStmt);
+            mysqli_stmt_bind_result($countStmt, $totalRows);
+            mysqli_stmt_fetch($countStmt);
+            mysqli_stmt_close($countStmt);
+            $totalRows = (int)$totalRows;
+        }
     } else {
         $resCount = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM users');
         if ($resCount) {
             $totalRows = (int)mysqli_fetch_assoc($resCount)['total'];
         }
-        $stmt = mysqli_prepare($conn, 'SELECT id, name, username, email, role, created_at FROM users ORDER BY id DESC LIMIT ? OFFSET ?');
-        mysqli_stmt_bind_param($stmt, 'ii', $perPage, $offset);
     }
 
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
-    while ($row = mysqli_fetch_assoc($result)) {
-        $users[] = $row;
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    if ($page > $totalPages) {
+        $page = $totalPages;
     }
-    mysqli_stmt_close($stmt);
+    $offset = ($page - 1) * $perPage;
+
+    if ($search !== '') {
+        $stmt = mysqli_prepare($conn, "SELECT id, name, username, email, role, created_at FROM users WHERE name LIKE ? ESCAPE '\\\\' OR username LIKE ? ESCAPE '\\\\' OR email LIKE ? ESCAPE '\\\\' ORDER BY id DESC LIMIT ? OFFSET ?");
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, 'sssii', $like, $like, $like, $perPage, $offset);
+        }
+    } else {
+        $stmt = mysqli_prepare($conn, 'SELECT id, name, username, email, role, created_at FROM users ORDER BY id DESC LIMIT ? OFFSET ?');
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, 'ii', $perPage, $offset);
+        }
+    }
+
+    if ($stmt) {
+        mysqli_stmt_execute($stmt);
+        $result = mysqli_stmt_get_result($stmt);
+        if ($result) {
+            while ($row = mysqli_fetch_assoc($result)) {
+                $users[] = $row;
+            }
+        }
+        mysqli_stmt_close($stmt);
+    }
 }
 
-$totalPages = max(1, (int)ceil($totalRows / $perPage));
 $flash = get_flash();
 $csrf = get_csrf_token();
 
@@ -116,6 +164,10 @@ render_php_header('CRUD Data Pengguna', 'users_crud.php');
     </div>
     <a href="dashboard.php" class="btn btn-outline-dark btn-sm">&larr; Dashboard</a>
 </div>
+
+<?php if ($db_error): ?>
+    <div class="alert alert-danger">Koneksi MySQL gagal: <?= e($db_error) ?>. Pastikan MySQL berjalan di port <?= e((string)DB_PORT) ?>.</div>
+<?php endif; ?>
 
 <?php if ($flash): ?>
     <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
@@ -140,15 +192,15 @@ render_php_header('CRUD Data Pengguna', 'users_crud.php');
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <div class="col-md-3">
                 <label class="form-label small fw-semibold">Nama Lengkap</label>
-                <input type="text" name="name" class="form-control" placeholder="Nama lengkap" required>
+                <input type="text" name="name" class="form-control" value="<?= e($oldCreate['name']) ?>" placeholder="Nama lengkap" required>
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold">Username</label>
-                <input type="text" name="username" class="form-control" placeholder="username" required>
+                <input type="text" name="username" class="form-control" value="<?= e($oldCreate['username']) ?>" placeholder="username" required>
             </div>
             <div class="col-md-3">
                 <label class="form-label small fw-semibold">Email</label>
-                <input type="email" name="email" class="form-control" placeholder="email@domain.com" required>
+                <input type="email" name="email" class="form-control" value="<?= e($oldCreate['email']) ?>" placeholder="email@domain.com" required>
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold">Password</label>
@@ -157,9 +209,9 @@ render_php_header('CRUD Data Pengguna', 'users_crud.php');
             <div class="col-md-2">
                 <label class="form-label small fw-semibold">Peran</label>
                 <select name="role" class="form-select">
-                    <option value="Pengunjung">Pengunjung</option>
-                    <option value="Kurator">Kurator</option>
-                    <option value="Admin">Admin</option>
+                    <option value="Pengunjung" <?= $oldCreate['role'] === 'Pengunjung' ? 'selected' : '' ?>>Pengunjung</option>
+                    <option value="Kurator" <?= $oldCreate['role'] === 'Kurator' ? 'selected' : '' ?>>Kurator</option>
+                    <option value="Admin" <?= $oldCreate['role'] === 'Admin' ? 'selected' : '' ?>>Admin</option>
                 </select>
             </div>
             <div class="col-12">

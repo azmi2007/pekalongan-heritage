@@ -15,15 +15,19 @@ $old = [
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old['name'] = trim($_POST['name'] ?? '');
-    $old['email'] = trim($_POST['email'] ?? '');
+    $old['email'] = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
+    $nameLen = function_exists('mb_strlen') ? mb_strlen($old['name'], 'UTF-8') : strlen($old['name']);
 
-    if ($db_error) {
-        $errors[] = 'Koneksi database MySQL gagal: ' . $db_error . '. Pastikan MySQL berjalan dan database test_db sudah diimpor.';
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $errors[] = 'Token keamanan tidak valid. Silakan muat ulang halaman dan coba lagi.';
+    }
+    if ($db_error || !$conn) {
+        $errors[] = 'Koneksi database MySQL gagal: ' . ($db_error ?: 'server tidak merespons') . '. Pastikan MySQL berjalan di port ' . DB_PORT . ' dan database test_db sudah diimpor.';
     }
 
-    if ($old['name'] === '' || strlen($old['name']) < 2) {
+    if ($old['name'] === '' || $nameLen < 2) {
         $errors[] = 'Nama lengkap minimal 2 karakter.';
     }
     if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
@@ -39,14 +43,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Cek duplikasi email di MySQL
     if (empty($errors) && $conn) {
         $checkStmt = mysqli_prepare($conn, 'SELECT id FROM users WHERE email = ? LIMIT 1');
-        mysqli_stmt_bind_param($checkStmt, 's', $old['email']);
-        mysqli_stmt_execute($checkStmt);
-        mysqli_stmt_store_result($checkStmt);
+        if (!$checkStmt) {
+            $errors[] = 'Query verifikasi email gagal disiapkan. Pastikan tabel users sudah diimpor.';
+        } else {
+            mysqli_stmt_bind_param($checkStmt, 's', $old['email']);
+            mysqli_stmt_execute($checkStmt);
+            mysqli_stmt_store_result($checkStmt);
 
-        if (mysqli_stmt_num_rows($checkStmt) > 0) {
-            $errors[] = 'Alamat email sudah terdaftar. Silakan masuk atau gunakan email lain.';
+            if (mysqli_stmt_num_rows($checkStmt) > 0) {
+                $errors[] = 'Alamat email sudah terdaftar. Silakan masuk atau gunakan email lain.';
+            }
+            mysqli_stmt_close($checkStmt);
         }
-        mysqli_stmt_close($checkStmt);
     }
 
     // Buat username unik otomatis dari prefix email & simpan ke tabel users
@@ -58,8 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $generatedUsername = $baseUsername;
         $suffix = 1;
-        while (true) {
+        $attempts = 0;
+        while ($attempts < 25) {
+            $attempts++;
             $uStmt = mysqli_prepare($conn, 'SELECT id FROM users WHERE username = ? LIMIT 1');
+            if (!$uStmt) {
+                $errors[] = 'Gagal memeriksa ketersediaan username otomatis.';
+                break;
+            }
             mysqli_stmt_bind_param($uStmt, 's', $generatedUsername);
             mysqli_stmt_execute($uStmt);
             mysqli_stmt_store_result($uStmt);
@@ -70,38 +84,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
             }
             $suffix++;
-            $generatedUsername = substr($baseUsername, 0, 38) . '_' . $suffix;
+            $generatedUsername = $attempts < 20
+                ? substr($baseUsername, 0, 38) . '_' . $suffix
+                : substr($baseUsername, 0, 35) . '_' . bin2hex(random_bytes(3));
         }
 
-        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        $defaultRole = 'Pengunjung';
+        if (empty($errors)) {
+            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+            $defaultRole = 'Pengunjung';
 
-        $insertStmt = mysqli_prepare(
-            $conn,
-            'INSERT INTO users (name, username, email, password, role) VALUES (?, ?, ?, ?, ?)'
-        );
-        mysqli_stmt_bind_param(
-            $insertStmt,
-            'sssss',
-            $old['name'],
-            $generatedUsername,
-            $old['email'],
-            $hashedPassword,
-            $defaultRole
-        );
+            $insertStmt = mysqli_prepare(
+                $conn,
+                'INSERT INTO users (name, username, email, password, role) VALUES (?, ?, ?, ?, ?)'
+            );
+            if (!$insertStmt) {
+                $errors[] = 'Query pendaftaran gagal disiapkan. Pastikan tabel users sudah diimpor.';
+            } else {
+                mysqli_stmt_bind_param(
+                    $insertStmt,
+                    'sssss',
+                    $old['name'],
+                    $generatedUsername,
+                    $old['email'],
+                    $hashedPassword,
+                    $defaultRole
+                );
 
-        if (mysqli_stmt_execute($insertStmt)) {
-            mysqli_stmt_close($insertStmt);
-            set_flash('success', 'Registrasi berhasil! Silakan masuk menggunakan email dan password Anda.');
-            header('Location: login.php');
-            exit;
-        } else {
-            $errors[] = 'Gagal menyimpan data pengguna: ' . mysqli_error($conn);
-            mysqli_stmt_close($insertStmt);
+                if (mysqli_stmt_execute($insertStmt)) {
+                    mysqli_stmt_close($insertStmt);
+                    set_flash('success', 'Registrasi berhasil! Silakan masuk menggunakan email dan password Anda.');
+                    header('Location: login.php');
+                    exit;
+                } else {
+                    $errno = mysqli_errno($conn);
+                    if ($errno === 1062) {
+                        $errors[] = 'Alamat email sudah terdaftar. Silakan masuk atau gunakan email lain.';
+                    } else {
+                        $errors[] = 'Gagal menyimpan data pengguna. Silakan coba lagi beberapa saat.';
+                    }
+                    mysqli_stmt_close($insertStmt);
+                }
+            }
         }
     }
 }
 
+$csrf = get_csrf_token();
 render_php_header('Registrasi Anggota', 'register.php');
 ?>
 
@@ -142,6 +170,7 @@ render_php_header('Registrasi Anggota', 'register.php');
         <?php endif; ?>
 
         <form method="POST" action="register.php" novalidate>
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <div class="mb-3">
                 <label for="name" class="form-label small fw-semibold">Nama Lengkap</label>
                 <input type="text" id="name" name="name" class="form-control" value="<?= e($old['name']) ?>" placeholder="Contoh: Dewi Kartika" required>

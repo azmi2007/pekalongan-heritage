@@ -13,6 +13,7 @@ if (!empty($_SESSION['user_id'])) {
 
 $error = null;
 $rememberedUser = $_COOKIE['heritage_remember_user'] ?? '';
+$identifierValue = $rememberedUser;
 $flash = get_flash();
 
 if (isset($_GET['status']) && $_GET['status'] === 'logout') {
@@ -21,47 +22,59 @@ if (isset($_GET['status']) && $_GET['status'] === 'logout') {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $identifier = trim($_POST['identifier'] ?? '');
+    $identifierValue = $identifier;
     $password = $_POST['password'] ?? '';
     $remember = isset($_POST['remember']);
 
-    if ($db_error) {
-        $error = 'Koneksi MySQL gagal: ' . $db_error . '. Jalankan MySQL & impor database/database.sql melalui phpMyAdmin.';
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $error = 'Token keamanan tidak valid. Silakan muat ulang halaman dan coba lagi.';
+    } elseif ($db_error || !$conn) {
+        $error = 'Koneksi MySQL gagal: ' . ($db_error ?: 'server tidak merespons') . '. Pastikan MySQL berjalan di port ' . DB_PORT . ' dan impor database/database.sql.';
     } elseif ($identifier === '' || $password === '') {
         $error = 'Username/email dan password wajib diisi.';
-    } elseif ($conn) {
+    } else {
         $stmt = mysqli_prepare(
             $conn,
             'SELECT id, name, username, email, password, role FROM users WHERE username = ? OR email = ? LIMIT 1'
         );
-        mysqli_stmt_bind_param($stmt, 'ss', $identifier, $identifier);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $user = mysqli_fetch_assoc($result);
-        mysqli_stmt_close($stmt);
-
-        if ($user && password_verify($password, $user['password'])) {
-            session_regenerate_id(true);
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['user_name'] = $user['name'];
-            $_SESSION['user_username'] = $user['username'];
-            $_SESSION['user_email'] = $user['email'];
-            $_SESSION['user_role'] = $user['role'];
-
-            // Contoh Cookie sederhana (sesuai catatan review Sesi 12)
-            if ($remember) {
-                setcookie('heritage_remember_user', $user['email'], time() + (7 * 24 * 60 * 60), '/');
-            } else {
-                setcookie('heritage_remember_user', '', time() - 3600, '/');
-            }
-
-            header('Location: dashboard.php');
-            exit;
+        if (!$stmt) {
+            $error = 'Query login gagal disiapkan. Pastikan tabel users sudah diimpor dari database/database.sql.';
         } else {
-            $error = 'Username/email atau password salah.';
+            mysqli_stmt_bind_param($stmt, 'ss', $identifier, $identifier);
+            mysqli_stmt_execute($stmt);
+            $result = mysqli_stmt_get_result($stmt);
+            $user = $result ? mysqli_fetch_assoc($result) : null;
+            mysqli_stmt_close($stmt);
+
+            if ($user && password_verify($password, $user['password'])) {
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['user_name'] = $user['name'];
+                $_SESSION['user_username'] = $user['username'];
+                $_SESSION['user_email'] = $user['email'];
+                $_SESSION['user_role'] = $user['role'];
+
+                // Contoh Cookie sederhana (sesuai catatan review Sesi 12)
+                $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+                $cookieOpts = [
+                    'expires' => $remember ? time() + (7 * 24 * 60 * 60) : time() - 3600,
+                    'path' => '/',
+                    'secure' => $isHttps,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ];
+                setcookie('heritage_remember_user', $remember ? $user['email'] : '', $cookieOpts);
+
+                header('Location: dashboard.php');
+                exit;
+            } else {
+                $error = 'Username/email atau password salah.';
+            }
         }
     }
 }
 
+$csrf = get_csrf_token();
 render_php_header('Login Member', 'login.php');
 ?>
 
@@ -100,9 +113,10 @@ render_php_header('Login Member', 'login.php');
         <?php endif; ?>
 
         <form method="POST" action="login.php">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <div class="mb-3">
                 <label for="identifier" class="form-label small fw-semibold">Email atau Username</label>
-                <input type="text" id="identifier" name="identifier" class="form-control" value="<?= e($rememberedUser) ?>" placeholder="citra@email.com atau admin" required>
+                <input type="text" id="identifier" name="identifier" class="form-control" value="<?= e($identifierValue) ?>" placeholder="citra@email.com atau admin" required>
             </div>
             <div class="mb-3">
                 <label for="password" class="form-label small fw-semibold">Password</label>

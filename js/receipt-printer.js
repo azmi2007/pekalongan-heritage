@@ -912,30 +912,56 @@
         applyTransform();
 
         // Auto print saat printer masuk viewport
+        var autoPrintTimer = null;
+        var autoPrintObs = null;
+        var destroyed = false;
+
         if (autoPrint) {
             var started = false;
             var triggerOnce = function () {
-                if (started) return;
+                if (started || destroyed) return;
                 started = true;
-                global.setTimeout(startPrint, 350);
+                autoPrintTimer = global.setTimeout(function () {
+                    autoPrintTimer = null;
+                    if (!destroyed) startPrint();
+                }, 350);
             };
 
             if ("IntersectionObserver" in global) {
-                var obs = new IntersectionObserver(function (entries) {
+                autoPrintObs = new IntersectionObserver(function (entries) {
                     entries.forEach(function (entry) {
                         if (entry.isIntersecting) {
-                            obs.disconnect();
+                            autoPrintObs.disconnect();
+                            autoPrintObs = null;
                             triggerOnce();
                         }
                     });
                 }, { threshold: 0.3 });
-                obs.observe(root);
+                autoPrintObs.observe(root);
             } else {
                 triggerOnce();
             }
         }
 
-        return { print: startPrint, tear: triggerTear, reset: resetPrinter, save: saveReceipt };
+        function destroy() {
+            destroyed = true;
+            cancelMotion();
+            if (countRaf) {
+                cancelAnimationFrame(countRaf);
+                countRaf = null;
+            }
+            if (autoPrintTimer) {
+                clearTimeout(autoPrintTimer);
+                autoPrintTimer = null;
+            }
+            if (autoPrintObs) {
+                autoPrintObs.disconnect();
+                autoPrintObs = null;
+            }
+            dragState = null;
+        }
+
+        return { print: startPrint, tear: triggerTear, reset: resetPrinter, save: saveReceipt, destroy: destroy };
     }
 
     global.mountReceiptPrinter = mountReceiptPrinter;

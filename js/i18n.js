@@ -14,7 +14,9 @@
     var isApplying = false;
 
     var origText = new WeakMap();
+    var lastWrittenText = new WeakMap();
     var origAttrs = new WeakMap();
+    var lastWrittenAttrs = new WeakMap();
     var ATTRS = ["placeholder", "title", "aria-label", "value"];
 
     // Kamus terjemahan tepat (key = teks Indonesia yang sudah di-trim & dinormalkan spasi)
@@ -240,9 +242,6 @@
         "Motif batik incaran": "Batik motif wishlist",
         "Tambah motif (mis. Batik Sogan)...": "Add a motif (e.g. Batik Sogan)...",
         "Simpan": "Save",
-        "Catatan teknis skrip halaman (variabel, tipe data, scope & operator)": "Script technical notes (variables, types, scope & operators)",
-        "Tampilkan Ringkasan": "Run Summary",
-        "Klik tombol di atas untuk menjalankan ringkasan teknis.": "Click above to run the technical summary.",
 
         /* --- RESERVASI (daftar-kontak.html) --- */
         "kunjungan": "visit",
@@ -390,6 +389,21 @@
         "Kelola data": "Manage member",
         "Status": "Database",
         "Port MySQL": "MySQL Port",
+        "Dashboard": "Dashboard",
+        "Lihat Detail": "View Details",
+        "geometris hingga": "geometric to",
+        "Siap": "Ready",
+        "Mencetak": "Printing",
+        "Mencetak...": "Printing...",
+        "Tarik u/ sobek": "Pull to tear",
+        "Terima kasih": "Thank you",
+        "Cetak struk": "Print receipt",
+        "Sobek struk": "Tear off",
+        "Struk baru": "New receipt",
+        "Apresiasi Pemandu (Opsional)": "Guide Tip (Optional)",
+        "Tanpa": "None",
+        "Sampai jumpa di Pekalongan": "See you in Pekalongan",
+        "Umum (10% min. 5 org, 20% min. 10 org)": "General (10% 5+, 20% 10+ guests)",
         "Data aktif di MySQL": "Active records in MySQL"
     };
 
@@ -418,6 +432,10 @@
         }
         if (/^(\d+)\s*akun$/i.test(norm)) {
             return raw.replace(/akun/i, "accounts");
+        }
+        var motifMatch = /^Daftar Motif Batik \((\d+)\s*item\):$/i.exec(norm);
+        if (motifMatch) {
+            return "Batik Motif List (" + motifMatch[1] + " items):";
         }
         return raw;
     }
@@ -450,7 +468,7 @@
 
             for (var i = 0; i < nodes.length; i++) {
                 var n = nodes[i];
-                if (!origText.has(n)) {
+                if (!origText.has(n) || n.nodeValue !== lastWrittenText.get(n)) {
                     origText.set(n, n.nodeValue);
                 }
                 var source = origText.get(n);
@@ -458,6 +476,7 @@
                 if (n.nodeValue !== next) {
                     n.nodeValue = next;
                 }
+                lastWrittenText.set(n, n.nodeValue);
             }
 
             // Attributes
@@ -466,23 +485,30 @@
                 var el = elems[j];
                 if (el.closest && el.closest(".lang-switch")) continue;
                 var saved = origAttrs.get(el);
+                var written = lastWrittenAttrs.get(el);
                 if (!saved) {
                     saved = {};
-                    for (var a = 0; a < ATTRS.length; a++) {
-                        var attrName = ATTRS[a];
-                        if (attrName === "value" && el.tagName !== "INPUT") continue;
-                        if (attrName === "value" && el.type !== "submit" && el.type !== "reset") continue;
-                        if (el.hasAttribute(attrName)) {
-                            saved[attrName] = el.getAttribute(attrName);
+                    written = {};
+                    origAttrs.set(el, saved);
+                    lastWrittenAttrs.set(el, written);
+                }
+                for (var a = 0; a < ATTRS.length; a++) {
+                    var attrName = ATTRS[a];
+                    if (attrName === "value" && el.tagName !== "INPUT") continue;
+                    if (attrName === "value" && el.type !== "submit" && el.type !== "reset") continue;
+                    if (el.hasAttribute(attrName)) {
+                        var currentVal = el.getAttribute(attrName);
+                        if (!Object.prototype.hasOwnProperty.call(saved, attrName) || currentVal !== written[attrName]) {
+                            saved[attrName] = currentVal;
                         }
                     }
-                    origAttrs.set(el, saved);
                 }
                 Object.keys(saved).forEach(function (k) {
                     var nextVal = lang === "en" ? translateString(saved[k], "en") : saved[k];
                     if (el.getAttribute(k) !== nextVal) {
                         el.setAttribute(k, nextVal);
                     }
+                    written[k] = el.getAttribute(k);
                 });
             }
         } finally {
@@ -519,6 +545,9 @@
         applyToSubtree(document.body, CURRENT_LANG);
         updateButtons(CURRENT_LANG);
         syncIframes(CURRENT_LANG);
+        try {
+            window.dispatchEvent(new CustomEvent("pekalongan:langchange", { detail: { lang: CURRENT_LANG } }));
+        } catch (e) {}
     }
 
     function init() {

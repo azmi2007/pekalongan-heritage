@@ -1,6 +1,6 @@
 -- ==========================================================================
--- DATABASE MYSQL: PEKALONGAN HERITAGE (database/database.sql)
--- Impor file ini melalui phpMyAdmin atau MySQL CLI.
+-- Database & Data Awal - Pekalongan Heritage
+-- Jalankan di MySQL Workbench / phpMyAdmin (Laragon MySQL port 3307)
 -- ==========================================================================
 
 CREATE DATABASE IF NOT EXISTS test_db

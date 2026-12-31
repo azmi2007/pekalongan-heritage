@@ -66,7 +66,7 @@ $weeklyVisits = [
 $maxWeekly = max(array_map(static fn($d) => $d['museum'] + $d['kauman'] + $d['pesisir'], $weeklyVisits));
 
 $flash = get_flash();
-$userNameFirst = explode(' ', trim($_SESSION['user_name'] ?? 'Anggota'))[0];
+$userNameFirst = explode(' ', trim($_SESSION['user_name'] ?? 'Anggota'))[0] ?: 'Anggota';
 $arrowSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>';
 
 render_php_header('Dashboard Anggota', 'dashboard.php');

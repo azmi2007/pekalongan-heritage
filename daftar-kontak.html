@@ -204,7 +204,7 @@
         (function () {
             var DEST_PRICE = {
                 "Museum Batik Pekalongan": 7000,
-                "Kampung Batik Kauman": 50000,
+                "Kampung Batik Kauman": 0,
                 "Kawasan Kota Lama Jetayu": 0,
                 "Pantai Pasir Kencana": 15000
             };
@@ -213,6 +213,14 @@
                 "Tur Kuliner Megono": 35000,
                 "Fotografi Jetayu": 25000
             };
+
+            function hasOwn(obj, key) {
+                return Object.prototype.hasOwnProperty.call(obj, key);
+            }
+
+            function isEn() {
+                return window.PekalonganI18n && window.PekalonganI18n.getLang() === "en";
+            }
 
             function makeOrderNumber(seedStr) {
                 var hash = 17;
@@ -224,16 +232,22 @@
 
             function formatDisplayDate(isoDate) {
                 var now = new Date();
+                var locale = isEn() ? "en-GB" : "id-ID";
                 var timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
                 if (isoDate) {
                     var parts = isoDate.split("-");
                     if (parts.length === 3) {
-                        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-                        var formatted = d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-                        return formatted + ", " + timeStr + " WIB";
+                        var y = Number(parts[0]);
+                        var m = Number(parts[1]);
+                        var day = Number(parts[2]);
+                        var d = new Date(y, m - 1, day);
+                        if (!isNaN(d.getTime()) && d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day) {
+                            var formatted = d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+                            return formatted + ", " + timeStr + " WIB";
+                        }
                     }
                 }
-                return now.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + ", " + timeStr + " WIB";
+                return now.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + ", " + timeStr + " WIB";
             }
 
             var activePrinter = null;
@@ -248,13 +262,17 @@
 
                 if (info.error) {
                     statusEl.classList.add("is-error");
-                    statusEl.textContent = "Gagal menyimpan otomatis: " + info.error + ". Gunakan tombol Unduh Ulang PNG di bawah.";
+                    statusEl.textContent = isEn()
+                        ? "Auto-save failed: " + info.error + ". Use Download PNG Again below."
+                        : "Gagal menyimpan otomatis: " + info.error + ". Gunakan tombol Unduh Ulang PNG di bawah.";
                 } else {
                     statusEl.classList.remove("is-error");
                     var where = info.method === "directory"
-                        ? 'folder "' + info.location + '"'
-                        : info.location + " perangkat Anda";
-                    statusEl.textContent = "Struk tersimpan sebagai " + info.filename + " di " + where + ".";
+                        ? (isEn() ? 'folder "' + info.location + '"' : 'folder "' + info.location + '"')
+                        : (isEn() ? "your device's " + info.location : info.location + " perangkat Anda");
+                    statusEl.textContent = isEn()
+                        ? "Receipt saved as " + info.filename + " in " + where + "."
+                        : "Struk tersimpan sebagai " + info.filename + " di " + where + ".";
                 }
             }
 
@@ -268,6 +286,10 @@
                     statusEl.textContent = "";
                 }
                 if (actionsEl) actionsEl.classList.remove("is-visible");
+
+                if (activePrinter && typeof activePrinter.destroy === "function") {
+                    activePrinter.destroy();
+                }
 
                 stage.style.display = "flex";
                 activePrinter = window.mountReceiptPrinter(host, {
@@ -294,28 +316,39 @@
             }
 
             function buildFromParams(params) {
-                var nama = params.get("nama");
+                var nama = (params.get("nama") || "").trim();
                 if (!nama) return null;
 
-                var email = params.get("email") || "";
-                var peserta = Math.max(1, parseInt(params.get("peserta") || "1", 10) || 1);
-                var tanggal = params.get("tanggal") || "";
-                var destinasi = params.get("destinasi") || "Museum Batik Pekalongan";
-                var jenis = params.get("jenis") || "Individu / Keluarga";
+                var email = (params.get("email") || "").trim();
+                var rawPeserta = parseInt(params.get("peserta") || "1", 10);
+                var peserta = isNaN(rawPeserta) ? 1 : Math.min(50, Math.max(1, rawPeserta));
+                var tanggal = (params.get("tanggal") || "").trim();
+                var rawDest = (params.get("destinasi") || "").trim();
+                var destinasi = hasOwn(DEST_PRICE, rawDest) ? rawDest : "Museum Batik Pekalongan";
+                var jenis = (params.get("jenis") || "Individu / Keluarga").trim();
                 var catatan = (params.get("catatan") || "").trim();
-                var minatList = params.getAll("minat");
+
+                var seenAct = {};
+                var minatList = [];
+                params.getAll("minat").forEach(function (act) {
+                    var clean = (act || "").trim();
+                    if (hasOwn(ACTIVITY_PRICE, clean) && !hasOwn(seenAct, clean)) {
+                        seenAct[clean] = true;
+                        minatList.push(clean);
+                    }
+                });
 
                 var items = [{
                     name: destinasi,
                     quantity: peserta,
-                    price: DEST_PRICE.hasOwnProperty(destinasi) ? DEST_PRICE[destinasi] : 10000
+                    price: DEST_PRICE[destinasi]
                 }];
 
                 minatList.forEach(function (act) {
                     items.push({
                         name: act,
                         quantity: peserta,
-                        price: ACTIVITY_PRICE.hasOwnProperty(act) ? ACTIVITY_PRICE[act] : 25000
+                        price: ACTIVITY_PRICE[act]
                     });
                 });
 
@@ -323,6 +356,7 @@
                     : jenis.indexOf("Mancanegara") !== -1 ? "Mancanegara"
                     : "Individu";
 
+                var seed = [nama, tanggal, destinasi, peserta, minatList.slice().sort().join(",")].join("|");
                 return {
                     nama: nama,
                     email: email,
@@ -330,7 +364,7 @@
                     jenisShort: jenisShort,
                     catatan: catatan,
                     items: items,
-                    orderNumber: makeOrderNumber(nama + "|" + tanggal + "|" + destinasi + "|" + peserta)
+                    orderNumber: makeOrderNumber(seed)
                 };
             }
 

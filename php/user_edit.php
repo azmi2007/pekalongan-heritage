@@ -9,13 +9,21 @@ $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $errors = [];
 $user = null;
 
-if ($id > 0 && $conn) {
+if ($db_error || !$conn) {
+    set_flash('danger', 'Koneksi database MySQL gagal. Pastikan MySQL berjalan di port ' . DB_PORT . '.');
+    header('Location: users_crud.php');
+    exit;
+}
+
+if ($id > 0) {
     $stmt = mysqli_prepare($conn, 'SELECT id, name, username, email, role FROM users WHERE id = ? LIMIT 1');
-    mysqli_stmt_bind_param($stmt, 'i', $id);
-    mysqli_stmt_execute($stmt);
-    $res = mysqli_stmt_get_result($stmt);
-    $user = mysqli_fetch_assoc($res);
-    mysqli_stmt_close($stmt);
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i', $id);
+        mysqli_stmt_execute($stmt);
+        $res = mysqli_stmt_get_result($stmt);
+        $user = $res ? mysqli_fetch_assoc($res) : null;
+        mysqli_stmt_close($stmt);
+    }
 }
 
 if (!$user) {
@@ -25,55 +33,75 @@ if (!$user) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $name = trim($_POST['name'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $email = strtolower(trim($_POST['email'] ?? ''));
+    $allowedRoles = ['Pengunjung', 'Kurator', 'Admin'];
+    $role = trim($_POST['role'] ?? 'Pengunjung');
+    if (!in_array($role, $allowedRoles, true)) {
+        $role = 'Pengunjung';
+    }
+    $newPassword = $_POST['new_password'] ?? '';
+    $nameLen = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Token keamanan tidak valid.';
+    } elseif ($nameLen < 2 || !preg_match('/^[a-zA-Z0-9_.-]{2,50}$/', $username) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Nama (min. 2 karakter), username (2–50 huruf/angka/_), dan format email harus valid.';
+    } elseif ($newPassword !== '' && strlen($newPassword) < 6) {
+        $errors[] = 'Password baru minimal 6 karakter (atau kosongkan jika tidak diubah).';
     } else {
-        $name = trim($_POST['name'] ?? '');
-        $username = trim($_POST['username'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $allowedRoles = ['Pengunjung', 'Kurator', 'Admin'];
-        $role = trim($_POST['role'] ?? 'Pengunjung');
-        if (!in_array($role, $allowedRoles, true)) {
-            $role = 'Pengunjung';
-        }
-        $newPassword = $_POST['new_password'] ?? '';
-
-        if ($name === '' || $username === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Nama, username, dan format email harus valid.';
-        } elseif ($newPassword !== '' && strlen($newPassword) < 6) {
-            $errors[] = 'Password baru minimal 6 karakter (atau kosongkan jika tidak diubah).';
-        } elseif ($conn) {
-            if ($newPassword !== '') {
-                $hashed = password_hash($newPassword, PASSWORD_DEFAULT);
-                $stmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, role = ?, password = ? WHERE id = ?');
+        if ($newPassword !== '') {
+            $hashed = password_hash($newPassword, PASSWORD_DEFAULT);
+            $stmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, role = ?, password = ? WHERE id = ?');
+            if ($stmt) {
                 mysqli_stmt_bind_param($stmt, 'sssssi', $name, $username, $email, $role, $hashed, $id);
-            } else {
-                $stmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, role = ? WHERE id = ?');
+            }
+        } else {
+            $stmt = mysqli_prepare($conn, 'UPDATE users SET name = ?, username = ?, email = ?, role = ? WHERE id = ?');
+            if ($stmt) {
                 mysqli_stmt_bind_param($stmt, 'ssssi', $name, $username, $email, $role, $id);
             }
-
-            if (mysqli_stmt_execute($stmt)) {
-                if ($id === (int)$_SESSION['user_id']) {
-                    $_SESSION['user_name'] = $name;
-                    $_SESSION['user_username'] = $username;
-                    $_SESSION['user_email'] = $email;
-                    $_SESSION['user_role'] = $role;
-                }
-                mysqli_stmt_close($stmt);
-                set_flash('success', 'Data pengguna berhasil diperbarui.');
-                header('Location: users_crud.php');
-                exit;
-            } else {
-                $errors[] = 'Gagal memperbarui data: ' . mysqli_error($conn);
-                mysqli_stmt_close($stmt);
-            }
         }
 
-        $user['name'] = $name;
-        $user['username'] = $username;
-        $user['email'] = $email;
-        $user['role'] = $role;
+        if (!$stmt) {
+            $errors[] = 'Query pembaruan data gagal disiapkan.';
+        } elseif (mysqli_stmt_execute($stmt)) {
+            if ($id === (int)$_SESSION['user_id']) {
+                $_SESSION['user_name'] = $name;
+                $_SESSION['user_username'] = $username;
+                $_SESSION['user_email'] = $email;
+                $_SESSION['user_role'] = $role;
+                if (!empty($_COOKIE['heritage_remember_user'])) {
+                    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+                    setcookie('heritage_remember_user', $email, [
+                        'expires' => time() + (7 * 24 * 60 * 60),
+                        'path' => '/',
+                        'secure' => $isHttps,
+                        'httponly' => true,
+                        'samesite' => 'Lax',
+                    ]);
+                }
+            }
+            mysqli_stmt_close($stmt);
+            set_flash('success', 'Data pengguna berhasil diperbarui.');
+            header('Location: users_crud.php');
+            exit;
+        } else {
+            $errno = mysqli_errno($conn);
+            if ($errno === 1062) {
+                $errors[] = 'Username atau alamat email sudah digunakan akun lain.';
+            } else {
+                $errors[] = 'Gagal memperbarui data pengguna. Silakan coba lagi.';
+            }
+            mysqli_stmt_close($stmt);
+        }
     }
+
+    $user['name'] = $name;
+    $user['username'] = $username;
+    $user['email'] = $email;
+    $user['role'] = $role;
 }
 
 $csrf = get_csrf_token();

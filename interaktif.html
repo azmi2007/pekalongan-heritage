@@ -91,7 +91,7 @@
                             <div class="field-group" style="flex: 1 1 180px;">
                                 <label for="calc-member">Kategori</label>
                                 <select id="calc-member">
-                                    <option value="UMUM">Umum (hemat 10% min. 5 org)</option>
+                                    <option value="UMUM">Umum (10% min. 5 org, 20% min. 10 org)</option>
                                     <option value="PELAJAR">Pelajar / Kampus (hemat 20%)</option>
                                     <option value="WARISAN">Anggota Heritage (hemat 15%)</option>
                                 </select>
@@ -128,7 +128,7 @@
                         </select>
                         <button type="button" class="button" onclick="cekRekomendasiHari()">Lihat Saran</button>
                     </div>
-                    <div id="output-kontrol" class="result-box">Pilih hari kunjungan lalu tekan <strong>Lihat Saran</strong>.</div>
+                    <div id="output-kontrol" class="result-box route-rec-empty">Pilih hari kunjungan lalu tekan <strong>Lihat Saran</strong>.</div>
                 </section>
 
                 <section class="heritage-panel" style="flex: 1 1 360px; margin-bottom: 0;">
@@ -141,18 +141,6 @@
                     <div id="output-array" class="result-box"></div>
                 </section>
             </div>
-
-            <!-- Ringkasan Teknis Skrip (disembunyikan rapi tanpa kotak kaku) -->
-            <details class="soft-details">
-                <summary>Catatan teknis skrip halaman (variabel, tipe data, scope &amp; operator)</summary>
-                <div style="margin-top: 14px; max-width: 780px;">
-                    <p class="text-muted-heritage" style="margin-bottom: 10px;">
-                        Ringkasan eksekusi <code>var</code>, <code>let</code>, <code>const</code>, tipe data dasar/kompleks, <code>typeof</code>, cakupan scope (Global/Local/Block), serta operator aritmatika, penugasan, perbandingan, dan logika.
-                    </p>
-                    <button type="button" class="button button-outline" onclick="jalankanDemoVariabelOperator()">Tampilkan Ringkasan</button>
-                    <div id="output-dasar" class="result-box">Klik tombol di atas untuk menjalankan ringkasan teknis.</div>
-                </div>
-            </details>
         </div>
     </main>
 

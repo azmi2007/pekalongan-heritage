@@ -8,22 +8,35 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-define('DB_HOST', '127.0.0.1');
-define('DB_PORT', 3307);
-define('DB_USER', 'root');
-define('DB_PASS', '');
-define('DB_NAME', 'test_db');
+define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+define('DB_PORT', (int)(getenv('DB_PORT') ?: 3307));
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
+define('DB_NAME', getenv('DB_NAME') ?: 'test_db');
 
 // Menonaktifkan exception fatal mentah agar kita bisa menampilkan pesan ramah
 mysqli_report(MYSQLI_REPORT_OFF);
 
-$conn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+$conn = mysqli_init();
 $db_error = null;
 
-if (!$conn) {
-    $db_error = mysqli_connect_error();
+if ($conn) {
+    // TiDB Cloud (port 4000) mewajibkan koneksi terenkripsi SSL
+    if (DB_PORT === 4000) {
+        mysqli_ssl_set($conn, NULL, NULL, NULL, NULL, NULL);
+        $connected = @mysqli_real_connect($conn, DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT, NULL, MYSQLI_CLIENT_SSL);
+    } else {
+        $connected = @mysqli_real_connect($conn, DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+    }
+
+    if (!$connected) {
+        $db_error = mysqli_connect_error();
+        $conn = null;
+    } else {
+        mysqli_set_charset($conn, 'utf8mb4');
+    }
 } else {
-    mysqli_set_charset($conn, 'utf8mb4');
+    $db_error = 'Gagal menginisialisasi koneksi MySQLi.';
 }
 
 /**

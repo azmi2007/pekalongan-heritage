@@ -9,7 +9,7 @@
 (function () {
     "use strict";
 
-    var SANS_STACK = '"IBM Plex Sans", "Inter Tight", "Helvetica Neue", Arial, system-ui, sans-serif';
+    var SANS_STACK = '"Hanken Grotesk", "IBM Plex Sans", "Inter Tight", "Helvetica Neue", Arial, system-ui, sans-serif';
 
     function hwfHex(hex) {
         var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((hex || "").trim());
@@ -90,6 +90,7 @@
         var dots = new Float32Array(0);
         var count = 0;
         var grainTile = null;
+        var grainPattern = null;
 
         function layout() {
             var rect = root.getBoundingClientRect();
@@ -155,6 +156,7 @@
                 }
                 g.putImageData(id, 0, 0);
             }
+            grainPattern = ctx.createPattern(grainTile, "repeat");
             awake = true;
         }
 
@@ -221,14 +223,11 @@
                 ctx.fill();
             }
 
-            if (grainTile && grain > 0) {
+            if (grainPattern && grain > 0) {
                 ctx.globalAlpha = Math.min(1, grain) * 0.09;
                 ctx.globalCompositeOperation = "overlay";
-                var pattern = ctx.createPattern(grainTile, "repeat");
-                if (pattern) {
-                    ctx.fillStyle = pattern;
-                    ctx.fillRect(0, 0, w, h);
-                }
+                ctx.fillStyle = grainPattern;
+                ctx.fillRect(0, 0, w, h);
                 ctx.globalAlpha = 1;
                 ctx.globalCompositeOperation = "source-over";
             }

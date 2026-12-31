@@ -37,27 +37,31 @@ const infoMuseum = {
 // --- 2. FUNGSI: Declaration, Expression, Return, Default & Multi-parameter ---
 // Function Declaration dengan multi-parameter & default parameter
 function hitungTotalTiket(jumlahPengunjung, hargaSatuan = tarifDasarMuseum, kodeMember = "UMUM") {
-    // Local Scope
-    let subtotal = jumlahPengunjung * hargaSatuan;
+    // Local Scope & sanitasi input numerik
+    let qty = Math.max(1, Math.floor(Number(jumlahPengunjung) || 1));
+    let harga = Math.max(0, Number(hargaSatuan) || 0);
+    let member = String(kodeMember || "UMUM").trim().toUpperCase();
+    let subtotal = qty * harga;
     let persenDiskon = 0;
 
-    // Kontrol Alur: if / else if / else
-    if (kodeMember === "PELAJAR" || jumlahPengunjung >= 10) {
+    // Kontrol Alur: if / else if / else (selaras dengan label dropdown UI)
+    if (member === "PELAJAR" || qty >= 10) {
         persenDiskon = 0.20;
-    } else if (kodeMember === "WARISAN" && subtotal >= 35000) {
+    } else if (member === "WARISAN") {
         persenDiskon = 0.15;
-    } else if (jumlahPengunjung >= 5) {
+    } else if (qty >= 5) {
         persenDiskon = 0.10;
     } else {
         persenDiskon = 0;
     }
 
     // Operator penugasan (-=) dan aritmatika (*)
-    let potongan = subtotal * persenDiskon;
+    let potongan = Math.round(subtotal * persenDiskon);
     let totalAkhir = subtotal;
     totalAkhir -= potongan;
 
     return {
+        qty: qty,
         subtotal: subtotal,
         persenDiskon: persenDiskon * 100,
         potongan: potongan,
@@ -143,17 +147,26 @@ function jalankanPromptDiskon() {
         alert("Simulasi dibatalkan.");
         return;
     }
+    nama = nama.trim() || "Tamu Heritage";
 
-    let inputJumlah = prompt("Halo " + nama + ", berapa jumlah tiket yang ingin dipesan? (Min 1)", "6");
+    let inputJumlah = prompt("Halo " + nama + ", berapa jumlah tiket yang ingin dipesan? (1–100)", "6");
+    if (inputJumlah === null) {
+        alert("Simulasi dibatalkan.");
+        return;
+    }
     let jumlah = parseInt(inputJumlah, 10);
 
-    if (isNaN(jumlah) || jumlah < 1) {
-        alert("Jumlah tiket harus berupa angka minimal 1.");
+    if (isNaN(jumlah) || jumlah < 1 || jumlah > 100) {
+        alert("Jumlah tiket harus berupa angka antara 1 sampai 100.");
         return;
     }
 
-    let kode = prompt("Masukkan kode member (UMUM / PELAJAR / WARISAN):", "PELAJAR");
-    kode = kode ? kode.trim().toUpperCase() : "UMUM";
+    let inputKode = prompt("Masukkan kode member (UMUM / PELAJAR / WARISAN):", "PELAJAR");
+    if (inputKode === null) {
+        alert("Simulasi dibatalkan.");
+        return;
+    }
+    let kode = inputKode.trim().toUpperCase() || "UMUM";
 
     let hasil = hitungTotalTiket(jumlah, tarifDasarMuseum, kode);
     let outputEl = document.getElementById("output-diskon");
@@ -161,7 +174,7 @@ function jalankanPromptDiskon() {
     outputEl.innerHTML =
         "<strong>Ringkasan Pemesanan (via <code>prompt()</code>)</strong><br>" +
         "Nama Pemesan: <strong>" + escapeHtml(nama) + "</strong><br>" +
-        "Jumlah Tiket: " + jumlah + " × " + formatRupiah(tarifDasarMuseum) + " = " + formatRupiah(hasil.subtotal) + "<br>" +
+        "Jumlah Tiket: " + hasil.qty + " × " + formatRupiah(tarifDasarMuseum) + " = " + formatRupiah(hasil.subtotal) + "<br>" +
         "Kode / Diskon: <strong>" + escapeHtml(kode) + " (" + hasil.persenDiskon + "%)</strong> → Potongan " + formatRupiah(hasil.potongan) + "<br>" +
         "Total Bayar: <strong>" + formatRupiah(hasil.totalAkhir) + "</strong>";
 }
@@ -171,6 +184,13 @@ function tambahMotifArray() {
     let motifBaru = input.value.trim();
     if (!motifBaru) {
         alert("Silakan ketik nama motif Batik Pekalongan terlebih dahulu.");
+        return;
+    }
+    let sudahAda = katalogBatik.some(function (m) {
+        return m.toLowerCase() === motifBaru.toLowerCase();
+    });
+    if (sudahAda) {
+        alert("Motif \"" + motifBaru + "\" sudah ada di daftar.");
         return;
     }
     katalogBatik.push(motifBaru);
@@ -203,72 +223,183 @@ function renderKatalogBatik() {
 }
 
 // --- 5. KONTROL ALUR: switch, for, while, do...while, for...in, break, continue ---
-function cekRekomendasiHari() {
-    let pilihan = document.getElementById("select-hari").value;
+let activeHariRute = null;
+
+function getLangAktif() {
+    if (window.PekalonganI18n && typeof window.PekalonganI18n.getLang === "function") {
+        return window.PekalonganI18n.getLang() === "en" ? "en" : "id";
+    }
+    try {
+        return localStorage.getItem("pekalongan_lang") === "en" ? "en" : "id";
+    } catch (e) {
+        return "id";
+    }
+}
+
+function getLabelHari(kode, lang) {
+    const map = {
+        senin:  { id: "Senin",  en: "Monday" },
+        selasa: { id: "Selasa", en: "Tuesday" },
+        rabu:   { id: "Rabu",   en: "Wednesday" },
+        kamis:  { id: "Kamis",  en: "Thursday" },
+        jumat:  { id: "Jumat",  en: "Friday" },
+        sabtu:  { id: "Sabtu",  en: "Saturday" },
+        minggu: { id: "Minggu", en: "Sunday" }
+    };
+    return map[kode] ? map[kode][lang] : kode;
+}
+
+function cekRekomendasiHari(forcedLang) {
+    let selectEl = document.getElementById("select-hari");
     let outputEl = document.getElementById("output-kontrol");
-    let rekomendasi = "";
+    if (!selectEl || !outputEl) return;
+
+    let pilihan = selectEl.value;
+    let lang = forcedLang === "en" || forcedLang === "id" ? forcedLang : getLangAktif();
+    let isEn = lang === "en";
+    activeHariRute = pilihan;
+
+    let plan = null;
 
     // Kontrol alur: switch
     switch (pilihan) {
         case "senin":
         case "selasa":
-            rekomendasi = "Pagi hari ideal untuk mengunjungi <strong>Museum Batik Pekalongan</strong> karena ruang pamer relatif lengang.";
+            plan = {
+                mood: isEn ? "Quiet & unhurried" : "Santai & lengang",
+                window: isEn ? "08:00 – 16:30 WIB" : "08.00 – 16.30 WIB",
+                summary: isEn
+                    ? "Mornings are ideal for exploring the Batik Museum in Jetayu while galleries are still calm."
+                    : "Pagi hari ideal untuk mengunjungi Museum Batik Pekalongan karena ruang pamer masih lengang.",
+                stops: [
+                    { time: isEn ? "08:00" : "08.00", place: isEn ? "Batik Museum" : "Museum Batik", note: isEn ? "3 heritage galleries" : "3 ruang pamer utama" },
+                    { time: isEn ? "10:30" : "10.30", place: isEn ? "Jetayu Old Town" : "Kota Lama Jetayu", note: isEn ? "Indisch architecture walk" : "Susur fasad Indisch" },
+                    { time: isEn ? "12:30" : "12.30", place: "Soto Tauto", note: isEn ? "Warm tauco lunch" : "Makan siang kuah tauco" },
+                    { time: isEn ? "14:30" : "14.30", place: isEn ? "Kauman Village" : "Kampung Kauman", note: isEn ? "Browse batik galleries" : "Lihat galeri pengrajin" }
+                ],
+                tip: isEn
+                    ? "Arrive before 09:00 for soft morning light on the colonial facade."
+                    : "Datang sebelum pukul 09.00 WIB untuk cahaya pagi terbaik di fasad kolonial."
+            };
             break;
         case "rabu":
         case "kamis":
-            rekomendasi = "Jadwalkan <strong>workshop canting di Kampung Batik Kauman</strong> lalu makan siang Nasi Megono di sekitar alun-alun.";
+            plan = {
+                mood: isEn ? "Craft & cuisine" : "Bengkel & kuliner",
+                window: isEn ? "09:00 – 17:00 WIB" : "09.00 – 17.00 WIB",
+                summary: isEn
+                    ? "Pair a hands-on canting session in Kauman with a classic Nasi Megono lunch nearby."
+                    : "Jadwalkan lokakarya canting di Kampung Batik Kauman lalu makan siang Nasi Megono di sekitar alun-alun.",
+                stops: [
+                    { time: isEn ? "09:00" : "09.00", place: isEn ? "Kauman Village" : "Kampung Kauman", note: isEn ? "Hands-on canting workshop" : "Praktik canting & malam" },
+                    { time: isEn ? "12:00" : "12.00", place: "Nasi Megono", note: isEn ? "Local lunch spot" : "Kuliner siang khas" },
+                    { time: isEn ? "13:30" : "13.30", place: isEn ? "Batik Museum" : "Museum Batik", note: isEn ? "Compare classic motifs" : "Bandingkan motif klasik" },
+                    { time: isEn ? "15:30" : "15.30", place: "Teh Melati Poci", note: isEn ? "Clay-pot tea break" : "Rehat teh poci gula batu" }
+                ],
+                tip: isEn
+                    ? "Wear comfortable clothes that you don't mind getting a touch of wax on."
+                    : "Gunakan pakaian santai yang nyaman saat mencoba malam panas di meja canting."
+            };
             break;
         case "jumat":
-            rekomendasi = "Susuri <strong>Kawasan Kota Lama Jetayu</strong> di sore hari sambil singgah mencicipi Soto Tauto.";
+            plan = {
+                mood: isEn ? "Afternoon stroll" : "Jalan kaki sore",
+                window: isEn ? "09:00 – 19:00 WIB" : "09.00 – 19.00 WIB",
+                summary: isEn
+                    ? "Take a slower afternoon loop through Jetayu Old Town and warm up with Soto Tauto and Kopi Tahlil."
+                    : "Susuri Kawasan Kota Lama Jetayu di sore hari lalu hangatkan malam dengan Soto Tauto dan Kopi Tahlil.",
+                stops: [
+                    { time: isEn ? "09:00" : "09.00", place: isEn ? "Batik Museum" : "Museum Batik", note: isEn ? "Morning gallery visit" : "Kunjungan galeri pagi" },
+                    { time: isEn ? "13:30" : "13.30", place: isEn ? "Kauman Studios" : "Sentra Kauman", note: isEn ? "Shop directly from makers" : "Belanja langsung dari perajin" },
+                    { time: isEn ? "15:30" : "15.30", place: isEn ? "Jetayu Old Town" : "Kota Lama Jetayu", note: isEn ? "Golden-hour photo walk" : "Foto sore area bersejarah" },
+                    { time: isEn ? "18:00" : "18.00", place: "Soto Tauto & Kopi", note: isEn ? "Evening culinary stop" : "Singgah kuliner malam" }
+                ],
+                tip: isEn
+                    ? "Factor in Friday midday prayer hours (11:30–13:00) when planning transfers."
+                    : "Sesuaikan jadwal perpindahan dengan waktu salat Jumat (11.30–13.00 WIB)."
+            };
             break;
         case "sabtu":
         case "minggu":
-            rekomendasi = "Awali di Kauman, lanjut kuliner siang, lalu tutup hari menjelang senja di <strong>Pantai Pasir Kencana</strong>.";
+            plan = {
+                mood: isEn ? "Coast & sunset" : "Pesisir & senja",
+                window: isEn ? "08:30 – 18:30 WIB" : "08.30 – 18.30 WIB",
+                summary: isEn
+                    ? "Start in Kauman, enjoy lunch downtown, and finish with sunset on the Pasir Kencana pier."
+                    : "Awali di Kampung Kauman, lanjut kuliner siang, lalu tutup hari menjelang senja di Pantai Pasir Kencana.",
+                stops: [
+                    { time: isEn ? "08:30" : "08.30", place: isEn ? "Kauman Village" : "Kampung Kauman", note: isEn ? "Gallery walk & workshop" : "Galeri & lokakarya" },
+                    { time: isEn ? "11:30" : "11.30", place: isEn ? "Batik Museum" : "Museum Batik", note: isEn ? "Jetayu heritage stop" : "Singgah di kawasan Jetayu" },
+                    { time: isEn ? "13:30" : "13.30", place: "Pindang Tetel", note: isEn ? "Savory kluwek lunch" : "Makan siang kuah kluwek" },
+                    { time: isEn ? "16:30" : "16.30", place: "Pasir Kencana", note: isEn ? "Java Sea sunset pier" : "Senja di dermaga kayu" }
+                ],
+                tip: isEn
+                    ? "Weekends get lively after 16:00—arrive at the beach pier a little earlier."
+                    : "Akhir pekan ramai mulai pukul 16.00 WIB—tiba lebih awal untuk posisi nyaman di dermaga."
+            };
             break;
         default:
-            rekomendasi = "Pilih hari kunjungan terlebih dahulu.";
+            outputEl.className = "result-box route-rec-empty";
+            outputEl.innerHTML = isEn
+                ? "Choose a day and click <strong>Show Tip</strong>."
+                : "Pilih hari kunjungan lalu tekan <strong>Lihat Saran</strong>.";
+            return;
     }
 
-    // Urutan titik singgah menggunakan for (dengan continue & break)
+    // Demonstrasi kontrol alur for (continue & break), while, do...while, for...in di console
     let urutanFor = [];
     for (let i = 1; i <= 7; i++) {
-        if (i === 3) {
-            continue;
-        }
-        if (i === 6) {
-            break;
-        }
+        if (i === 3) continue;
+        if (i === 6) break;
         urutanFor.push("Titik " + i);
     }
-
-    // Ringkasan sesi menggunakan while
     let hitungWhile = 1;
     let teksWhile = [];
     while (hitungWhile <= 3) {
         teksWhile.push("Sesi " + hitungWhile);
         hitungWhile++;
     }
-
-    // Langkah singkat menggunakan do...while
     let langkahDo = 1;
     let teksDo = [];
     do {
         teksDo.push("Tahap " + langkahDo);
         langkahDo++;
     } while (langkahDo <= 2);
-
-    // Log detail objek infoMuseum ke console (for...in)
     let propertiObj = [];
     for (const key in infoMuseum) {
-        propertiObj.push(key + ": " + infoMuseum[key]);
+        if (Object.prototype.hasOwnProperty.call(infoMuseum, key)) {
+            propertiObj.push(key + ": " + infoMuseum[key]);
+        }
     }
-    console.log("Rute hari " + pilihan, propertiObj);
+    console.log("Rute hari " + pilihan, { urutanFor, teksWhile, teksDo, infoMuseum: propertiObj });
 
-    outputEl.className = "result-box success";
+    let stopsHtml = plan.stops.map(function (s, idx) {
+        return (
+            '<div class="route-stop">' +
+                '<span class="route-stop-time">' + escapeHtml(s.time) + '</span>' +
+                '<div class="route-stop-body">' +
+                    '<strong>' + (idx + 1) + '. ' + escapeHtml(s.place) + '</strong>' +
+                    '<span>' + escapeHtml(s.note) + '</span>' +
+                '</div>' +
+            '</div>'
+        );
+    }).join("");
+
+    let dayLabel = getLabelHari(pilihan, lang);
+    let tipLabel = isEn ? "Tip" : "Catatan";
+
+    outputEl.className = "result-box route-rec-box";
     outputEl.innerHTML =
-        "<strong>Saran hari " + escapeHtml(pilihan.charAt(0).toUpperCase() + pilihan.slice(1)) + ":</strong> " + rekomendasi + "<br>" +
-        "<span class=\"meta-note\" style=\"display:block; margin-top:8px;\">Rute singgah: " + urutanFor.join(" → ") +
-        " · Pembagian waktu: " + teksWhile.join(", ") + " (" + teksDo.join(" & ") + ").</span>";
+        '<div class="route-rec-head">' +
+            '<div class="route-rec-badges">' +
+                '<span class="route-day-badge">' + escapeHtml(dayLabel) + '</span>' +
+                '<span class="route-mood-pill">' + escapeHtml(plan.mood) + '</span>' +
+            '</div>' +
+            '<span class="route-window">' + escapeHtml(plan.window) + '</span>' +
+        '</div>' +
+        '<p class="route-rec-summary">' + escapeHtml(plan.summary) + '</p>' +
+        '<div class="route-timeline">' + stopsHtml + '</div>' +
+        '<div class="route-rec-tip"><strong>' + tipLabel + ':</strong> ' + escapeHtml(plan.tip) + '</div>';
 }
 
 // --- 6. DOM SESSION 08: Ubah <h1> via id (Sapaan Bahasa Jawa / Indonesia) ---
@@ -288,7 +419,7 @@ function ubahJudulHero() {
     } else {
         h1.innerHTML = "Susun rencana singgah di <em>Pekalongan</em>";
         h1.style.color = "#FFFFFF";
-        if (info) info.innerHTML = "Simpan daftar tujuan Anda, perkirakan biaya tiket rombongan, catat motif incaran, dan lihat saran rute sesuai hari kunjungan.";
+        if (info) info.textContent = "Daftar tujuan, perkiraan biaya, saran rute harian, dan motif incaran.";
         if (btn) btn.textContent = "Sapaan Bahasa Jawa";
     }
 }
@@ -297,8 +428,17 @@ function ubahJudulHero() {
 let daftarRencana = [
     { teks: "Kunjungi Museum Batik di Kawasan Jetayu", selesai: true },
     { teks: "Workshop canting di Kampung Batik Kauman", selesai: false },
-    { teks: "Kuliner Nasi Megono &amp; Soto Tauto", selesai: false }
+    { teks: "Kuliner Nasi Megono & Soto Tauto", selesai: false }
 ];
+
+function decodeLegacyEntities(str) {
+    return String(str)
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'");
+}
 
 function simpanDanRenderTodo() {
     try {
@@ -325,7 +465,7 @@ function renderTodoList() {
 
         let span = document.createElement("span");
         span.className = "todo-text";
-        span.innerHTML = item.teks;
+        span.textContent = item.teks;
         span.title = "Klik untuk menandai selesai / belum selesai";
         span.addEventListener("click", function () {
             daftarRencana[index].selesai = !daftarRencana[index].selesai;
@@ -378,7 +518,7 @@ function tambahTodoItem(event) {
         return;
     }
 
-    daftarRencana.push({ teks: escapeHtml(nilai), selesai: false });
+    daftarRencana.push({ teks: nilai, selesai: false });
     input.value = "";
     simpanDanRenderTodo();
 }
@@ -401,7 +541,14 @@ document.addEventListener("DOMContentLoaded", function () {
         if (tersimpan) {
             let parsed = JSON.parse(tersimpan);
             if (Array.isArray(parsed)) {
-                daftarRencana = parsed;
+                let valid = parsed
+                    .filter(function (item) {
+                        return item && typeof item === "object" && typeof item.teks === "string" && item.teks.trim() !== "";
+                    })
+                    .map(function (item) {
+                        return { teks: decodeLegacyEntities(item.teks), selesai: Boolean(item.selesai) };
+                    });
+                daftarRencana = valid;
             }
         }
     } catch (e) {
@@ -416,19 +563,38 @@ document.addEventListener("DOMContentLoaded", function () {
         formTodo.addEventListener("submit", tambahTodoItem);
     }
 
+    let selectHari = document.getElementById("select-hari");
+    if (selectHari) {
+        selectHari.addEventListener("change", function () {
+            if (activeHariRute !== null) {
+                cekRekomendasiHari();
+            }
+        });
+    }
+
+    window.addEventListener("pekalongan:langchange", function (e) {
+        let nextLang = e.detail && e.detail.lang === "en" ? "en" : "id";
+        if (activeHariRute !== null) {
+            cekRekomendasiHari(nextLang);
+        }
+    });
+
     let formKalkulator = document.getElementById("form-kalkulator");
     if (formKalkulator) {
         formKalkulator.addEventListener("submit", function (e) {
             e.preventDefault();
-            let qty = parseInt(document.getElementById("calc-qty").value, 10) || 1;
-            let harga = parseInt(document.getElementById("calc-paket").value, 10) || tarifDasarMuseum;
+            let rawQty = parseInt(document.getElementById("calc-qty").value, 10);
+            let qty = isNaN(rawQty) ? 1 : Math.min(100, Math.max(1, rawQty));
+            document.getElementById("calc-qty").value = qty;
+            let harga = parseInt(document.getElementById("calc-paket").value, 10);
+            if (isNaN(harga) || harga < 0) harga = tarifDasarMuseum;
             let member = document.getElementById("calc-member").value;
             let res = hitungTotalTiket(qty, harga, member);
             let box = document.getElementById("output-diskon");
             box.className = "result-box success";
             box.innerHTML =
                 "<strong>Estimasi Biaya Kunjungan:</strong> " +
-                qty + " pax × " + formatRupiah(harga) + " = " + formatRupiah(res.subtotal) +
+                res.qty + " pax × " + formatRupiah(harga) + " = " + formatRupiah(res.subtotal) +
                 " | Diskon (" + res.persenDiskon + "%): -" + formatRupiah(res.potongan) +
                 " | <strong>Total: " + formatRupiah(res.totalAkhir) + "</strong>";
         });

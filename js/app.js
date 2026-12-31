@@ -31,7 +31,9 @@
         var links = document.querySelectorAll(".nav-links a");
         for (var i = 0; i < links.length; i++) {
             var href = links[i].getAttribute("href");
-            if (href === currentPage) {
+            if (!href) continue;
+            var cleanHref = href.split("#")[0].split("?")[0];
+            if (cleanHref === currentPage) {
                 links[i].classList.add("active");
             }
         }
